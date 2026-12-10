@@ -162,17 +162,17 @@ effects.
 
 **Connection tier** (`realtime-updates`). Server-initiated updates to many clients at once.
 
-## Learn-mode entries
+## Leans
 
-In learn mode each fork also gets:
+When the user asks which way to go on a fork, answer in chat with:
 
-- **Leans**: which option this problem's signals point to.
+- **Leans**: which option the known facts and signals point to.
 - **Because**: the requirement or assumption doing the pointing.
 - **Would flip if**: the change in requirements that reverses it.
 
-Phrase the lean as a reading of the signals. The learner should still be able
-to disagree and defend it.
+Phrase the lean as a reading of the signals. If the lean rests on an
+assumption the user has not confirmed, say so. The user makes the choice and
+records it in the page.
 
-In a workbook, give the lean in chat, not in the files. The options stay
-neutral, so the same workbook works for practice, and the learner still makes
-the choice in the page.
+Never write the lean into the files. The options stay neutral, so the record
+shows the user's reasoning, not the agent's.

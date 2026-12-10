@@ -601,7 +601,7 @@ components render tab badges for anything that lives on another tab.
 | `isOverridden(idOrQuestion)` | An assumption the user answered. |
 | `doc()` | The `answers.json` document. |
 
-### Highlight and jump in practice
+### Highlight and jump: an example
 
 ```js
 const card = ctx.el('div', {class: 'data-model-table'}, table.label);

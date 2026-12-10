@@ -1,8 +1,10 @@
 # Elements
 
-Every area below gets a verdict in the map: `core`, `likely`, or `skip` with a
-reason. Within areas that are in play, list the elements whose trigger fired
-and attach one question for the learner to answer.
+Every area below gets a verdict in the map: `core` (the design fails without
+it), `likely` (needed before this runs in production, but the first version of
+the design can be drawn without it), or `skip` with a reason. Within areas that
+are in play, list the elements whose trigger fired and attach one open
+question.
 
 The triggers are the test. If a trigger is true for this problem, the element
 belongs in the map.
@@ -26,7 +28,7 @@ the control plane.
 
 ### A. Framing
 
-| Element | Trigger | Question for the learner |
+| Element | Trigger | Open question |
 |---|---|---|
 | Goals and non-goals | Always | What could reasonably be in scope that you are choosing to exclude? |
 | Constraints | A fixed stack, team, budget or date exists | Which options does each constraint remove? |
@@ -35,7 +37,7 @@ the control plane.
 
 ### B. Product surface
 
-| Element | Trigger | Question for the learner |
+| Element | Trigger | Open question |
 |---|---|---|
 | Core flows | Always | What are the two or three end-to-end paths, step by step? |
 | Entities | Always | What are the nouns, and who owns each? |
@@ -50,7 +52,7 @@ the control plane.
 
 ### C. Control plane and tenancy
 
-| Element | Trigger | Question for the learner |
+| Element | Trigger | Open question |
 |---|---|---|
 | Tenant definition | B2B or any multi-customer system | What exactly is a tenant: a company, a workspace, a project? |
 | Tenancy model | More than one tenant | Shared, siloed or mixed, and at which layers? |
@@ -64,7 +66,7 @@ the control plane.
 
 ### D. Billing and metering
 
-| Element | Trigger | Question for the learner |
+| Element | Trigger | Open question |
 |---|---|---|
 | Pricing unit | A commercial product | What is counted, and does the count match what costs you money? |
 | Usage metering | Usage-based price or per-tenant cost visibility | Where is usage recorded, and can it be recomputed if a counter is wrong? |
@@ -73,7 +75,7 @@ the control plane.
 
 ### E. Data
 
-| Element | Trigger | Question for the learner |
+| Element | Trigger | Open question |
 |---|---|---|
 | Stores and shape | Always | Which store holds each entity, keyed how? |
 | Access patterns | Always | What are the top reads and writes, and does the key serve them? |
@@ -90,7 +92,7 @@ it by name.
 
 ### F. Interfaces
 
-| Element | Trigger | Question for the learner |
+| Element | Trigger | Open question |
 |---|---|---|
 | External API | Always | What are the calls, and which requirement does each serve? |
 | Idempotency | Retried calls with side effects | How does the server recognise a repeat? |
@@ -104,7 +106,7 @@ it by name.
 
 Check every trigger in `forks.md` and record which fired.
 
-| Element | Trigger | Question for the learner |
+| Element | Trigger | Open question |
 |---|---|---|
 | Queue | Slow work, bursts, independent scaling, must-not-lose commands | What is on it, who consumes it, and what happens to a poison message? |
 | Event stream | Replay, several consumers, ordered high volume | What is the event, what is the key, how long is it kept? |
@@ -116,7 +118,7 @@ Check every trigger in `forks.md` and record which fired.
 
 ### H. Security and compliance
 
-| Element | Trigger | Question for the learner |
+| Element | Trigger | Open question |
 |---|---|---|
 | Identity | Always | Who is the caller, and which tenant do they belong to? |
 | Authorisation and roles | More than one role | Where is the check made, and against what? |
@@ -129,7 +131,7 @@ Check every trigger in `forks.md` and record which fired.
 
 ### I. Reliability and scale
 
-| Element | Trigger | Question for the learner |
+| Element | Trigger | Open question |
 |---|---|---|
 | Service objectives | Always | What is promised, measured how? |
 | Capacity | Launch or stated growth | Which resource runs out first at ten times the load? |
@@ -142,7 +144,7 @@ Check every trigger in `forks.md` and record which fired.
 
 ### J. Operations
 
-| Element | Trigger | Question for the learner |
+| Element | Trigger | Open question |
 |---|---|---|
 | Metrics, logs, traces | Always | What three numbers say the system is healthy? |
 | Alerts and on-call | Production use | What pages a person, and what do they do? |
@@ -152,7 +154,7 @@ Check every trigger in `forks.md` and record which fired.
 
 ### K. Delivery and rollout
 
-| Element | Trigger | Question for the learner |
+| Element | Trigger | Open question |
 |---|---|---|
 | Migration from the current state | Replacing or extending something live | How do you get from here to there without a flag day? |
 | Staged rollout | Production use | Who gets it first, and what triggers a rollback? |
@@ -163,7 +165,7 @@ Check every trigger in `forks.md` and record which fired.
 
 ### L. Cost
 
-| Element | Trigger | Question for the learner |
+| Element | Trigger | Open question |
 |---|---|---|
 | Cost drivers | Always, briefly | Which component dominates the bill at scale? |
 | Cost per tenant | Shared infrastructure | Does spend follow customer activity, and can you attribute it? |
@@ -228,7 +230,7 @@ In a workbook the verdicts become boxes and tab content instead of a table. A
 `core` or `likely` area shows up as Summary boxes plus detail on the tabs
 below; a `skip` area gets no boxes but keeps a Summary question (with an
 `assume` line saying why it is out) so the exclusion stays visible and
-answerable. Each element's "question for the learner" becomes a question in
+answerable. Each element's open question becomes a question in
 the tab that carries it.
 
 | Area | Summary | Detail tabs |

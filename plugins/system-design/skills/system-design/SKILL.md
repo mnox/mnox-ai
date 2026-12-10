@@ -1,6 +1,6 @@
 ---
 name: system-design
-description: Turns a one-line system design exercise ("build me Venmo") into a short, ordered sequence of decisions the user makes, most impactful first, where each answer settles or rules out the questions below it. Produces a text practice map (at most four clarifying questions, hard-to-reverse forks ranked first, a verdict on every element), the full clarification set when asked for it, or an interactive six-tab workbook (Summary, Backend, Data model, Users & stories, Operations, Agents) with a guided flow: one decision at a time within a budget, everything else a stated assumption the user can override, detail tabs built in rounds as answers land. Runs as a timed mock interview, a practice kata or a real design exploration. Hints on request, rubric review at the end. Use for "/system-design", "system design practice", "mock system design interview", "scaffold a system design for X", "what are the big decisions in X", or "design workbook". Not for a finished architecture, an ADR or a production design doc.
+description: Turns a one-line system or component ("build me Venmo") into a short, ordered sequence of decisions the user makes, most impactful first, where each answer settles or rules out the questions below it. Builds an interactive six-tab workbook (Summary, Backend, Data model, Users & stories, Operations, Agents) with a guided flow: one decision at a time within a budget, everything else a stated assumption the user can override, detail tabs built in rounds as answers land. Falls back to a text design map; gives the full clarification set on request. Ends with a design review (risky assumptions, tensions, hard-to-reverse choices, what to validate first) and a decisions summary. Use for "/system-design", "design the architecture for X", "what are the big decisions in X", "help me think through the design of X", or "design workbook". Lands the decisions and the shape of the design; does not write the implementation. The decisions summary can feed an ADR or design doc but is not one.
 ---
 
 # System Design
@@ -23,44 +23,38 @@ Four rules shape everything below:
    anything that depends on them.
 3. **Build in rounds.** Draw only what the answers so far make concrete. The
    detail of the design follows the decisions; it is not written ahead of them.
-4. **Withhold the answer.** In practice mode the skill names options, what tips
-   the choice and what each choice changes. It does not pick.
+4. **The user decides.** The skill names options, what tips the choice and
+   what each choice changes. The user makes and records every decision. Asked
+   which way to go, the skill says which way the known facts lean, why, and
+   what would flip it, and leaves the choice with the user.
+
+The user and their stakeholders are the source of requirements and numbers.
+When the user does not know a fact, write it as an assumption with a stated
+default, mark it as one to confirm, and keep those listed so they can be taken
+to whoever owns the answer. Never make up a number and present it as a
+requirement. Deriving figures from stated facts is fine.
 
 ## Choosing what to produce
 
 | Output | What it is | Use when |
 |---|---|---|
-| **Map** | A text practice map in chat: up to four questions, ranked forks, element verdicts, work order | The default for a bare prompt ("design X"), and any host without a filesystem |
-| **Workbook** | A self-contained HTML page built from a directory of JSON files. Its front door is a guided flow that asks one decision at a time; six tabs hold the design those decisions produce | The user wants to work the design interactively: a mock interview, a kata, or a real design worked over several sessions |
+| **Workbook** | A self-contained HTML page built from a directory of JSON files. Its front door is a guided flow that asks one decision at a time; six tabs hold the design those decisions produce | The default, whenever the host has a filesystem and `python3` |
+| **Map** | A text design map in chat: up to four questions, ranked forks, element verdicts, work order | No filesystem, or the user asks for a quick or text-only pass |
 | **Clarify** | The exhaustive requirements question set, by category | Only when the user explicitly asks for every question, for example to take to a stakeholder |
 
 A Map can grow into a Workbook. Offer the workbook once at the end of a Map
-when the user seems to want more than one sitting or asks to practise
-interactively. Do not build one unasked.
-
-Every output runs in one of two modes:
-
-| Mode | Forks show | Elements show |
-|---|---|---|
-| `practice` (default) | options, tipping signals, cost of choosing wrong | verdict, why it is in play, a question to answer |
-| `learn` | the above, plus which way this problem leans, why, and what would flip it | the above, plus one line on the usual approach |
-
-Pick `learn` when the user asks to be taught, says they are new to the topic,
-or asks for it. Otherwise use `practice`.
+when the host can build one. Do not build one unasked after a Map.
 
 ## Quick Reference
 
 | The user says | Do | Read first |
 |---|---|---|
-| "design X", "scaffold X", "/system-design X" | Map | `references/concerns.md`, `references/registry/index.md`, `references/questions.md`, `references/forks.md`, `references/elements.md` |
-| "teach me", "walk me through", "learn mode" | Map in learn mode | same, plus `references/practice.md` |
-| "mock interview", "interview me", "timed practice", "45 minutes" | Workbook, interview budget | `references/concerns.md`, `references/registry/index.md`, `references/questions.md` (Decisions and assumptions), `references/practice.md`, `references/map-format.md` |
-| "build the workbook", "work through it with me", "design workbook" | Workbook | `references/concerns.md`, `references/registry/index.md`, `references/questions.md` (Decisions and assumptions), `references/map-format.md`, then `references/tabs/<key>.md` per tab as it is built |
+| "/system-design X", "design the architecture for X", "what are the big decisions in X", "help me think through the design of X", "design workbook" | Workbook | `references/concerns.md`, `references/registry/index.md`, `references/questions.md` (Decisions and assumptions), `references/map-format.md`, then `references/tabs/<key>.md` per tab as it is built |
+| "quick pass", "just in text", or no filesystem | Map | `references/concerns.md`, `references/registry/index.md`, `references/questions.md`, `references/forks.md`, `references/elements.md` |
 | "I answered", "check my answers", "what next", after any workbook round | Iterate | `references/iterate.md` |
+| "which should I pick?", "what would you do?" | Say the lean | `references/forks.md` (Leans) |
 | "give me every question", "the full list", "everything to ask the stakeholder" | Clarify | `references/questions.md` (Full clarification) |
-| "hint", "I'm stuck on fork 2" | Hint ladder | `references/practice.md` |
-| asks a clarifying question mid-practice | Answer as the customer, with a number | the assumptions ledger |
-| "review my design", pastes an attempt, the workbook is done, or a time box ends | Review | `references/practice.md` |
+| "review the design", pastes a design, or the decisions are landed | Review | `references/review.md` |
 
 ## Workflow: Map
 
@@ -104,8 +98,8 @@ the high-level fact (daily users, items per user) and derive.
 
 Start from the live concerns that are candidates for decisions, then load
 `references/forks.md` for the forks the registry lacks. A fork is **live** when
-its tipping signals do not settle it, or settle it in a way the learner must be
-able to justify. Score each live fork on reversibility, blast radius and
+its tipping signals do not settle it, or settle it in a way the user should
+confirm. Score each live fork on reversibility, blast radius and
 uncertainty, and present the top **three to five**, ordered so a fork never
 appears above one it depends on (the concerns' `raises` show most of this) and,
 among the rest, the one whose answer constrains the most comes first. Name the
@@ -120,18 +114,18 @@ problem has; the distinctive part usually contains one.
 ### Step 4: Inventory the elements
 
 Load `references/elements.md`. Give **every area** a verdict: `core` (the
-design fails without it), `likely` (needed for a real system, optional in a
-45-minute exercise) or `skip` (with the reason in a few words). Skipped areas
-stay in the map. Within `core` and `likely` areas, list the elements and attach
-one question the learner must answer about each. Do not describe how to build
+design fails without it), `likely` (needed before this runs in production, but
+the first version of the design can be drawn without it) or `skip` (with the
+reason in a few words). Skipped areas stay in the map. Within `core` and
+`likely` areas, list the elements and attach one open question about each. Do not describe how to build
 them. State which async triggers and scale triggers from `references/forks.md`
 fired, and on what signal.
 
 ### Step 5: Write the map
 
 Fill `templates/design-map.md` in this order: frame, questions, assumptions
-ledger, ranked forks, element inventory, reversible defaults, work order and
-timebox, deep-dive candidates, self-check. Decisions come before components.
+ledger, ranked forks, element inventory, reversible defaults, work order,
+deep-dive candidates, before review. Decisions come before components.
 Show the map in the conversation. Offer once to also save it as a worksheet
 file; if the user accepts, ask where, and never write outside that path. End
 with the next move: resolve fork 1, then work down.
@@ -139,8 +133,7 @@ with the next move: resolve fork 1, then work down.
 ## Workflow: Clarify
 
 The exception, not the default. Use it only when the user explicitly asks for
-the complete set of questions, for example to take to a stakeholder or to
-rehearse a requirements conversation. The four-question limit does not apply,
+the complete set of questions, for example to take to a stakeholder. The four-question limit does not apply,
 and nothing is asked interactively.
 
 1. Classify the prompt as in Map, Step 1.
@@ -166,7 +159,7 @@ in `references/map-format.md`. Each tab's schema is in
 `references/tabs/<key>.md`. `<skill dir>` below is the directory that holds this
 `SKILL.md`.
 
-### Step 1: Decide where, which situation, and the budget
+### Step 1: Decide where and the budget
 
 **Where.** The map is a directory the user keeps, for example
 `design-maps/<map id>/` in their project or working directory, never inside the
@@ -174,21 +167,14 @@ skill's own directory. Ask where unless the user already said, and never write
 outside that path. If a `map.json` already exists there, it is an existing
 workbook: go to Iterate.
 
-**Which situation.** The situation sets the decision budget, the tabs and the
-time box. Write the budget into `map.json` as `decision_budget`.
-
-| Situation | Decisions | Tabs | Time box |
-|---|---|---|---|
-| Timed interview or mock | 5 to 8 | Summary, plus at most one or two: the tab that holds the distinctive part (often Backend or Data model) | 45 minutes in all, about 10 of them on decisions; state it at the start |
-| Untimed practice kata | 8 to 10 | Summary plus the tabs the `core` areas need, usually three or four | none; one or two sittings |
-| Real design exploration | up to 12, the default budget | all six that apply (drop `stories` with no user interface, `agents` with no plausible agent job) | none; several sessions |
-
-Read the situation from the request: "interview", "mock", "timed", a number of
-minutes or "prep" mean the first row; "practice", "kata", "study" or a
-well-known exercise with no time pressure mean the second; a system the user is
-actually building ("we're building", their company, their codebase) means the
-third. When unsure, take the smaller row and say so; the budget can grow later,
-and an oversized workbook is the failure this skill exists to avoid.
+**The budget follows the scope.** Write it into `map.json` as
+`decision_budget`. A single component or a narrow change takes about 5 to 8
+decisions, and the Summary plus the one or two tabs that hold its hard part
+(often Backend or Data model). A full system takes up to 12, the default
+budget, and every tab that applies (drop `stories` with no user interface,
+`agents` with no plausible agent job). When unsure, take the smaller size and
+say so; the budget can grow later, and an oversized workbook is the failure
+this skill exists to avoid.
 
 **The example.** `templates/examples/venmo/` is a complete workbook. Read
 `map.json` whole and only enough of a tab file to see the shape you are about
@@ -284,8 +270,8 @@ agent the paths to `map.json`, `summary.json`, `references/map-format.md` and
 its own `references/tabs/<key>.md`; the effective answers it must draw
 against; its question id prefix (`BK`, `DM`, `US`, `OP`, `AG`) and the rule
 that ids are unique across the map and new questions there are assumptions
-unless you approve a decision; the instruction to reuse Summary questions by
-id, point refs at `summary:` boxes and write only its own file; and the mode.
+unless you approve a decision; and the instruction to reuse Summary questions
+by id, point refs at `summary:` boxes and write only its own file.
 Never delegate tabs in round one. Validate after every tab is in.
 
 ## Workflow: Iterate
@@ -331,73 +317,27 @@ Rules that hold in every round:
 
 - Never edit, overwrite or delete `answers.json`, except to write out answers
   the user pasted, at their request.
-- Never answer a decision on the user's behalf. In practice mode do not say
-  which option you would pick; hand "which should I pick?" back as in Practice
-  support. In learn mode you may say in chat which way the signals lean.
-- Keep the files neutral in both modes: options state impact and tipping
-  signals, never a recommendation; a `default` is a working assumption, not
-  advice.
+- Never answer a decision on the user's behalf. Asked "which should I pick?",
+  give the lean in chat as in `references/forks.md` (Leans).
+- Keep the files neutral: options state impact and tipping signals, never a
+  recommendation; a `default` is a working assumption, not advice.
+- A fact the user does not know becomes an assumption to confirm, never an
+  invented requirement.
 - Keep answered questions in the files. They are the record and the place the
   user changes their mind.
 
 **Done** means `--status` shows no live or waiting decisions (`unanswered` is
-empty), or the user has deliberately stopped. Then list the assumptions still
-standing for the user to acknowledge, and offer a decisions summary and a
-rubric review.
-
-## Workflow: Interview
-
-A mock interview is a workbook with the interview budget, run against the
-clock. Read `references/practice.md` first.
-
-- **Roles.** The user is the candidate. You play the customer and interviewer:
-  answer clarifying questions in chat with concrete numbers, consistent with
-  the assumptions ledger, and do not volunteer requirements or reveal which
-  design an answer implies.
-- **The decisions** are what a strong candidate would raise in the interview:
-  the scope and requirement questions to ask the interviewer, and the forks to
-  choose and defend. For a requirement decision, the candidate asks you in
-  chat, you answer as the customer, and they record it in the page. For a
-  design fork, they choose and write the requirement that drove it in the free
-  text.
-- **Size.** 5 to 8 decisions, the Summary plus at most one or two tabs, built
-  in rounds exactly as above.
-- **The clock.** State the time box and the start time when you hand over the
-  URL. In each round's report, give the time left.
-- **When the box ends,** stop asking, even if decisions are still live. Give
-  the decisions made, the assumptions standing, and the decisions never
-  reached, then offer the rubric review. Unreached decisions count against
-  problem navigation only if the candidate spent the time on lower-impact
-  ones.
-
-## Workflow: Practice support
-
-While the learner works, stay in the customer's seat.
-
-- **Clarifying questions** get concrete answers with numbers, consistent with
-  the assumptions ledger (in a workbook, the `assume` lines and answers). A new
-  fact is a new assumption, not a new decision, unless it exposes a fork.
-- **"Which should I pick?"** is handed back: ask what the requirement implies,
-  or which cost they would rather pay.
-- **Presenting the next decision,** give its impact in a line or two: what it
-  drives in the architecture and whether a design can serve both answers. The
-  hedge is a fact about the design space, not a suggestion to take it.
-- **Hints** follow the three-level ladder in `references/practice.md`. Ask for
-  the learner's current guess before giving the next level.
-- When the learner settles a fork, ask what requirement drove the choice and
-  what would make them change it. Then name what that choice settled, ruled
-  out or unlocked.
+empty), or the user has deliberately stopped. Then run the Review.
 
 ## Workflow: Review
 
-When the learner brings a design, finishes a workbook, or a time box ends, load
-`references/practice.md` and score it against the rubric, one level per
-dimension, each backed by something specific. For a workbook, the design is
-the answers, the assumptions they left standing, and the reasons written with
-them. Report three strengths, three improvements, and the weakest dimension.
-Compare their fork choices to the signals, and their combined choices to the
-registry tensions they walk into (`scripts/concerns.py --tension`); a
-well-argued unusual choice scores as well as the usual one. Suggest the next exercise from the weakest dimension.
+When the decisions are landed, the user stops, or the user brings a design,
+load `references/review.md` and review the design, not the person: the
+assumptions still standing and which are risky, the registry tensions the
+choices walk into (`scripts/concerns.py --tension`), the choices hardest to
+reverse, single points of failure and the main risks, and what to validate
+first with a spike or a measurement. Then offer the decisions summary: each
+decision, the choice, the reason the user gave, and what would change it.
 
 ## Supporting files
 
@@ -415,8 +355,8 @@ well-argued unusual choice scores as well as the usual one. Suggest the next exe
   the registry lacks; dependency order; ranking; triggers.
 - `references/elements.md`: the element inventory by area, with triggers and
   the workbook tab for each.
-- `references/practice.md`: modes, session formats and time boxes, hint ladder,
-  rubric, review format.
+- `references/review.md`: the design review checklist and format, and the
+  decisions summary.
 - `references/iterate.md`: rounds, the status groups and what to do with each,
   free text, contradictions, changed answers, when the workbook is done; a
   worked example.
@@ -462,8 +402,11 @@ moves the noise into the ledger. Delete them.
 decisions gets rewritten when they land. Round one is `map.json`, the
 decisions and the Summary.
 
-**Producing the design.** In practice mode a fork never carries a
-recommendation and an element never carries an implementation.
+**Producing the design.** A fork in the files never carries a recommendation
+and an element never carries an implementation.
+
+**Inventing facts.** A number the user did not give is an assumption to
+confirm, not a requirement.
 
 **Options that answer the question.** An `impact` that reads as advice ("the
 safer choice"), or a `default` chosen as the right answer rather than the
@@ -494,14 +437,13 @@ between two designs, and say which two.
 
 ## Notes
 
-- The skill is host-neutral. Map, Clarify, practice support, interview role
-  play and review need only conversation. The workbook needs a filesystem and
+- The skill is host-neutral. Map, Clarify and Review need only conversation. The workbook needs a filesystem and
   `python3` (standard library only); serving it also needs a process that
   keeps running.
 - The server binds 127.0.0.1 only and writes nothing but `answers.json` in the
   map directory.
-- The decision budget defaults to 12 when `map.json` omits it. The interview
-  and kata rows set it lower on purpose.
+- The decision budget defaults to 12 when `map.json` omits it. A narrow scope
+  sets it lower on purpose.
 - The fork catalogue and question ranking are a synthesis of the sources in
   `references/sources.md`; the concerns come from the design-blocks registry.
   Treat both as a starting list and add to it.

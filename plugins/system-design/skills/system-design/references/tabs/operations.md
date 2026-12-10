@@ -413,7 +413,7 @@ property test, a reconciliation or a switch.
 expand-migrate-contract order through the stages. State where people approve
 and where metrics decide. The rollback rule must be true for every stage.
 
-**Questions.** Ask what the operations shape depends on and the learner can
+**Questions.** Ask what the operations shape depends on and the user can
 decide: on-call model, objective targets, rollout method, approval
 requirements, kill-switch authority, replay horizon, what a reconciliation
 break stops. Link the Summary's existing questions from items rather than

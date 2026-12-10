@@ -70,7 +70,7 @@ questions or decisions.
 | Registry | Becomes |
 |---|---|
 | `question`, `asks` | The question's `q`, asked as the business fact behind it where one exists |
-| positions | The options: keep the two to four this prompt leaves plausible, merge the ones that draw the same diagram here, and label them in the customer's terms |
+| positions | The options: keep the two to four this prompt leaves plausible, merge the ones that draw the same diagram here, and label them in the stakeholders' terms |
 | a position's means and costs | That option's `impact`, in this system's nouns |
 | signals that tip a position | That option's `when` |
 | `why` | Material for `impact.why`: the structural stakes |
@@ -128,8 +128,8 @@ made live.
 Run `--tension` on the tensions among the concerns the user's choices touch.
 For each tension their positions walk into, check whether the design shows
 they saw it: a softener in place, an assumption that bounds it, or a reason in
-their free text. Walking into a tension is not a mistake; not noticing it is
-what the rubric's fork handling dimension marks down.
+their free text. Walking into a tension is not a mistake; not noticing it is a
+risk to name in the design review (`references/review.md`).
 
 ## Neutrality
 
@@ -140,5 +140,6 @@ files and in chat:
   suggests".
 - A hedge with fit `yes` is a fact that one design serves both answers, and
   what that costs now. It is not advice to build the seam.
-- In practice mode never say which position the signals favour; in learn mode,
-  say it in chat only, as in `references/forks.md` (Learn-mode entries).
+- When the user asks which way to go, say in chat only which position the
+  known facts and signals favour, why, and what would flip it, as in
+  `references/forks.md` (Leans). The choice stays with the user.

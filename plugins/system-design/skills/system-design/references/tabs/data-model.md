@@ -213,8 +213,8 @@ so on, and categories from `map.json`. Do not redeclare questions from other
 tabs. Point at them with `fork`, `requires`, `variants` or `shapedBy`.
 
 Schema questions are almost always `"tier": "assumption"` with a sound
-`default`: key type, money representation and the like have a right answer an
-interviewer accepts. Give them `depends` on the map-level decision that makes
+`default`: key type, money representation and the like have a sound
+answer most reviewers accept. Give them `depends` on the map-level decision that makes
 them moot (where balances live depends on `{"question": "D1", "is": ["own"]}`).
 `requires`, `variants` and shared types read the effective answer, so a
 settled question reshapes tables exactly as a chosen one does.

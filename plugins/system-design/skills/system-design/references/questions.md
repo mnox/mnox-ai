@@ -1,6 +1,6 @@
 # Questions
 
-For a practice map, the aim is three or four questions whose answers change
+For a text design map, the aim is three or four questions whose answers change
 the architecture, and a written default for everything else. A workbook asks a
 short, ordered sequence of decisions within a budget and states everything else
 as an assumption (see "Decisions and assumptions"). Only Clarify produces the
@@ -54,13 +54,13 @@ them.
 | 14 | Client constraints: mobile, offline, low bandwidth? | Push or poll, sync protocol, payload design | Web and mobile on a reasonable connection, no offline mode |
 | 15 | Fixed constraints: existing stack, team size, deadline? | Removes options outright | Greenfield, small team, common managed services available |
 
-Real-time needs fall under 5 and 14. Questions 9 and 10 are the ones interview
-frameworks leave out and real B2B systems are built around.
+Real-time needs fall under 5 and 14. Questions 9 and 10 are the ones general
+design frameworks leave out and real B2B systems are built around.
 
 ## Choosing the few
 
-Walk the table top to bottom and stop at four that pass the flip test. In
-practice:
+Walk the table top to bottom and stop at four that pass the flip test.
+Usually:
 
 - Question 1 almost always passes.
 - Then take the question that touches the **distinctive part** of the problem
@@ -81,7 +81,7 @@ Other ways to prioritise, usable as cross-checks:
 
 ## Full clarification
 
-The four-question limit is for starting a practice session, and a workbook
+The four-question limit is for starting a text map, and a workbook
 asks only its budgeted decisions. Produce the whole set only when the user
 explicitly asks for it: the complete list to take to a stakeholder, or scope,
 constraints and requirements fully clarified. Nothing is asked interactively
@@ -184,8 +184,8 @@ cheap to change later): an **assumption**, a reversible default.
 - it has one sane answer (a payment is never applied twice; TLS everywhere);
 - no element depends on it, so any answer leaves the page as it is;
 - it asks for a derived number instead of the fact behind it;
-- it is below the resolution of the tabs you are building (column types in an
-  interview workbook with no Data model tab).
+- it is below the resolution of the tabs you are building (column types in a
+  narrow-scope workbook with no Data model tab).
 
 The assumptions ledger is for defaults a user might really override. Noise
 moved there is still noise, and the user still has to read past it.
@@ -197,7 +197,7 @@ moved there is still noise, and the user still has to read past it.
 - **Options: two to four, mutually exclusive.** If two can both be true, they
   are two questions or one is a note. If the honest answer is "it depends on
   X", ask X instead. If two options lead to the same diagram, merge them.
-- **`label`** names the choice in the customer's terms where possible
+- **`label`** names the choice in the stakeholders' terms where possible
   ("Stored balance", not "Ledger-backed wallet").
 - **`impact`** says what choosing it does, concretely: what appears, what
   disappears, what becomes hard. One or two sentences. It never says
@@ -312,6 +312,9 @@ recording ends, or live while it is recorded?"
   Otherwise leave it free text with just `assume`.
 - An assumption may carry `depends` and be the target of `settles`, like a
   decision.
+- A fact the user does not know (a volume, a deadline, a legal position) is an
+  assumption to confirm. Say so in `assume` and name who owns the answer where
+  that is clear. Never present an invented number as a requirement.
 
 | Weak | Usable |
 |---|---|
@@ -396,7 +399,7 @@ lands on a Summary box targets it.
 
 ### Worked example: Venmo
 
-An interview-sized cut. The ids, `depends` and `settles` follow the shipped
+A narrow-scope cut. The ids, `depends` and `settles` follow the shipped
 Venmo example (`templates/examples/venmo/`); the six-decision cut and the
 deleted rows are illustrative, since the shipped example is sized for a real
 design exploration and keeps more decisions.
@@ -415,7 +418,7 @@ Brainstorm for "build me Venmo", twenty candidates, and the outcome of each:
 | S5 | Requests, splits, scheduled payments? | Assumption | Send and request only. Revisit if the launch customer splits bills |
 | P2 | Can you pay someone with no account? | Assumption | Only existing accounts; non-users get an invite link |
 | C1 | Is a sent payment final? | Assumption | Final once sent; support can reverse within 24 hours |
-| B1 | How many users and payments? | Assumption | 10 million users, 2 million payments a day at launch |
+| B1 | How many users and payments? | Assumption | 10 million users, 2 million payments a day at launch; to confirm with product |
 | BK7 | What happens when a region fails? | Assumption | Single region, multi-zone; sends may stop up to an hour, no committed money lost |
 | DM3 | Where does a balance live? | Assumption | A cached row kept in step with the ledger. Depends on D1 being `own` |
 | BK11 | How is the feed built? | Assumption | Written to friends' timelines on completion. Depends on S4 offering a feed |
@@ -444,8 +447,8 @@ The six decisions, in ask order:
 6. **D1** whose ledger is the record. Depends on S2 and M1; asked only after
    `stored` and `sponsor`, since `passthrough` and `own` each settle it.
 
-`map.json` gets `"first": ["S2", "M1"]` and `"decision_budget": 6` for an
-interview, or the default for an exploration. The decision M1, as written:
+`map.json` gets `"first": ["S2", "M1"]` and `"decision_budget": 6` for this
+cut, or the default for a full system. The decision M1, as written:
 
 ```json
 {

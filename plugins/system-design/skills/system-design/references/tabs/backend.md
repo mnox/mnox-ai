@@ -42,7 +42,7 @@ named product in an option when it matters.
   vocabulary of `references/elements.md` ("retried calls with side effects",
   "several independent consumers need each event", "work driven by time").
 - Every component says what happens `failure`: slow and down, and what the user
-  sees. This is the line learners most often leave out.
+  sees. This is the line designs most often leave out.
 - 8 to 12 stack decisions. Each is a real fork for this problem; skip ones
   with no credible alternative.
 - 8 to 15 scale assumptions, 4 to 6 of them `headline`. Show the arithmetic in

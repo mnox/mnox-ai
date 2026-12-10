@@ -1,10 +1,8 @@
-# Design map: {{exercise}}
-
-Mode: {{practice | learn}}
+# Design map: {{system}}
 
 ## 1. Frame
 
-{{One paragraph restating the exercise in plain terms.}}
+{{One paragraph restating the system in plain terms.}}
 
 - **Shape**: {{product | infrastructure component | data pipeline | internal platform}}
 - **Customer model**: {{consumer | B2B multi-tenant | internal}}
@@ -20,9 +18,9 @@ Mode: {{practice | learn}}
 
 ## 3. Assumptions ledger
 
-| Assumption | Value | Source |
-|---|---|---|
-| {{e.g. daily active users}} | {{number}} | {{asked | default | derived}} |
+| Assumption | Value | Source | Confirm with |
+|---|---|---|---|
+| {{e.g. daily active users}} | {{number}} | {{stated | assumed, to confirm | derived}} | {{owner of the answer, or blank}} |
 
 ## 4. Forks, in the order to resolve them
 
@@ -37,14 +35,9 @@ Mode: {{practice | learn}}
 - **Constrains**: {{later forks and elements}}
 - **Keeping both doors open**: {{yes | partly | no}}: {{the seam one design would need to serve both options, and what it costs now; or why no design serves both}}
 - **Pulls against**: {{a registry tension this fork's likely answer walks into, with the other fork; or omit}}
-- **Your decision**: ______
+- **Decision**: ______
 - **Driven by**: ______
 - **Would change if**: ______
-
-{{Learn mode only, before "Your decision":}}
-- **Leans**: {{option}}
-- **Because**: {{requirement or assumption}}
-- **Would flip if**: {{change in requirements}}
 
 {{Repeat for three to five forks.}}
 
@@ -70,7 +63,7 @@ Scale concerns triggered: {{hot keys | fan-out | large payloads | bursts | none}
 
 ### {{Area in play}}
 
-| Element | In play because | Answer this | Your answer |
+| Element | In play because | Open question | Answer |
 |---|---|---|---|
 | {{element}} | {{trigger that fired}} | {{question}} | ______ |
 
@@ -96,24 +89,16 @@ migration.
 7. Fill the `likely` elements.
 8. Wrap up: bottlenecks, failure modes, what you would watch in production.
 
-Timebox: {{45-minute split, or "untimed"}}.
-
 ## 8. Deep-dive candidates
 
 1. {{The distinctive part}}: {{the question to answer}}
 2. {{Second}}: {{question}}
 3. {{Third}}: {{question}}
 
-## 9. Self-check
+## 9. Before review
 
-Score yourself 1 to 4 after your attempt, then ask for a review.
-
-| Dimension | Score | Evidence |
-|---|---|---|
-| Problem navigation | | |
-| Requirements and assumptions | | |
-| Fork handling | | |
-| Solution design | | |
-| Completeness | | |
-| Technical depth | | |
-| Communication | | |
+- Every assumption marked "to confirm" has an owner or is listed for the user.
+- Every fork has a decision and the requirement that drove it, or is marked open.
+- Every `core` area has elements and answers.
+- The tensions the likely answers walk into are named.
+- The hardest choice to reverse is named, with what it locks in.

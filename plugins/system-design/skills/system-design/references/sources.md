@@ -5,7 +5,10 @@ Each entry says how it was checked: **read** (the page itself was fetched),
 **secondary** (book notes, a transcription, or a search summary), or
 **not confirmed**.
 
-## Interview delivery frameworks
+## Delivery frameworks
+
+Most of these were written for interview preparation. The skill takes their
+ordering of the work, not their format.
 
 | Framework | Sequence | Checked |
 |---|---|---|
@@ -45,8 +48,8 @@ product versus infrastructure distinction comes from
 | [SEI Quality Attribute Workshop](https://www.sei.cmu.edu/library/quality-attribute-workshops-qaws-third-edition/) | Prioritised scenarios before architecture | read (landing page only) |
 
 The ranking of question categories and the flip test as named are this skill's
-synthesis. No source consulted ranks questions by leverage. No source consulted
-covers the multi-tenancy and configurability questions in an interview context.
+synthesis. No source consulted ranks questions by leverage. None of the delivery
+frameworks above covers the multi-tenancy and configurability questions.
 
 ## Forks and trade-offs
 
@@ -102,24 +105,16 @@ in the application plane, Azure in the control plane.
 Not confirmed in any source: schema migration and backfill, and localisation,
 as named checklist items. The "most often forgotten" list is inferred.
 
-## Practice and evaluation
+## Decision ownership and review
 
 | Source | Used for | Checked |
 |---|---|---|
-| Hello Interview [introduction](https://www.hellointerview.com/learn/system-design/in-a-hurry/introduction) and [staff-level post](https://www.hellointerview.com/blog/staff-level-system-design) | Assessment dimensions; level expectations | read |
-| [interviewing.io guide](https://interviewing.io/guides/system-design-interview) | Communication, decisiveness, generic component names | read |
-| Architectural Katas: [about](https://www.architecturalkatas.com/about.html), [rules](https://www.architecturalkatas.com/rules.html) | Kata format | read |
-| [SystemDesign.ai](https://github.com/ccd97/SystemDesign.ai) | Customer-with-numbers role; separate reviewer; never give away the solution | read |
-| Productive failure (Sinha and Kapur, 2021) | Attempt before instruction | secondary |
-| Worked examples and fading (Renkl, Atkinson); expertise reversal | Learn mode; scaffolding by level | secondary |
-| On-demand hints (Razzaq and Heffernan); help abuse in tutors | Hint ladder | secondary |
-| Guardrailed tutoring (Bastani et al., 2025) | Hints-only help protects unassisted performance | secondary |
-| Self-explanation prompts (Atkinson, Renkl, Merrill) | Asking for the reason at each decision | secondary |
-| Testing effect (Roediger and Karpicke, 2006); desirable difficulties (Bjork) | Recall before rereading | secondary |
-| Deliberate practice (Ericsson) | Targeting the weakest dimension | secondary |
+| Hello Interview [staff-level post](https://www.hellointerview.com/blog/staff-level-system-design) | Production concerns a review should raise: failover, multi-region, operability, security | read |
+| [interviewing.io guide](https://interviewing.io/guides/system-design-interview) | Generic component names over product names; stating trade-offs | read |
+| [SystemDesign.ai](https://github.com/ccd97/SystemDesign.ai) | A separate review step; the agent does not hand over the solution | read |
+| Self-explanation prompts (Atkinson, Renkl, Merrill) | Recording the reason with each decision | secondary |
 
-The learning-science entries were taken from summaries and abstracts, not the
-papers. They are used here for direction only, and no effect sizes are quoted.
-Requiring a guess before each hint level is this skill's inference from the
-help-abuse findings. The seven-dimension rubric and its level descriptions are
-a synthesis of the assessment sources.
+The self-explanation entry was taken from summaries and abstracts, not the
+papers, and is used for direction only. The review checklist and the common
+findings in `references/review.md` are a synthesis of these sources and of the
+risk-driven sources above.

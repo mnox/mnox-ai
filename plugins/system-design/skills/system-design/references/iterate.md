@@ -19,8 +19,7 @@ The workbook is built in rounds, not all at once.
   decision is.
 
 A round can follow one answer or several. Take one whenever the user says they
-have answered something, asks what is next, or after a few minutes of answers
-in an interview.
+have answered something or asks what is next.
 
 ## 1. Read the status
 
@@ -115,8 +114,8 @@ not fit.
 
 The question is out of play. Remove, or mark as ruled out, the elements it
 governed and that nothing else needs: a Summary box becomes a `plain` box whose
-`sub` says it is out of scope (preferred in practice mode, since it keeps the
-exclusion visible), or is deleted with its edges. Conditional elements keyed to
+`sub` says it is out of scope (preferred, since it keeps the exclusion
+visible), or is deleted with its edges. Conditional elements keyed to
 the question already show it dropped. Keep the question in its file.
 
 ### Waiting and assumed
@@ -149,8 +148,9 @@ A question counts as answered when it has a choice or non-blank text.
   option with impact and `changes`, and tell the user they can select it.
 - **Ambiguous text**, or text that could mean two options with different
   diagrams, is not applied. Ask, naming the two readings and what each changes.
-- **A question back** ("what's the difference?") is answered in chat as the
-  customer would. It settles nothing.
+- **A question back** ("what's the difference?") is answered in chat from the
+  options' impact and signals; "which should I pick?" gets the lean, as in
+  `references/forks.md` (Leans). It settles nothing.
 
 Text alone counts as answered but resolves nothing: questions that depend on
 it keep waiting, and the page tells the user the agent will interpret it. When
@@ -216,32 +216,26 @@ Two or three lines. The page holds the detail.
    questions, a decision promoted or demoted.
 3. "N of M decisions", the next decision from `next` in plain words with
    its `impact` in a line or two (what it drives, and whether both doors can
-   stay open), and "Reload the page" (served) or the path of the re-rendered file. In an
-   interview, the time left.
+   stay open), and "Reload the page" (served) or the path of the re-rendered file.
 
-In practice mode, name the next decision without saying which way to go.
+Name the next decision without saying which way to go unless the user asks.
 The hedge is part of the stakes, not a suggestion to take it.
 
 ## 6. Done
 
 The workbook is done when `unanswered` is empty (no live or waiting
-decisions), or the user deliberately stops, or an interview's time box ends.
-Then:
+decisions), or the user deliberately stops. Then:
 
 - List the assumptions still standing, briefly, for the user to acknowledge or
-  override. They are the design's stated assumptions, not unfinished work.
-- Offer a **decisions summary**: each decision with its answer and what it
-  changed, then what was settled and ruled out, then the overridden
-  assumptions.
-- Offer a **rubric review** from `references/practice.md`, using the answers
-  and the reasons written with them.
-- Offer a **variation drill**: change one assumption and ask which decisions
-  flip.
+  override. Mark the ones still to confirm with whoever owns the answer.
+- Run the **design review** in `references/review.md`, using the answers and
+  the reasons written with them, then offer its **decisions summary**: each
+  decision, the choice, the reason given, and what would change it.
 
 ## Worked example
 
-The shipped Venmo example (`templates/examples/venmo/`), practice mode, a real
-design exploration with 11 decisions. Suppose round one had written only
+The shipped Venmo example (`templates/examples/venmo/`), a full system design
+with 11 decisions. Suppose round one had written only
 `map.json` and `summary.json`; the other tabs are listed in `tabs` but not yet
 written.
 

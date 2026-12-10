@@ -124,6 +124,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   they actually land, rather than trusting the exporter's own unit tests.
 
 ### Changed
+- **`system-design` plugin** (0.3.0) — reframed from interview practice to
+  real architecture and systems design work. Removed the mock-interview
+  workflow, the clock, the customer role that supplied numbers, the hint
+  ladder, the rubric that scored the person, and the practice and learn
+  modes. The workbook is now the default output wherever there is a
+  filesystem and `python3`, with the text design map as the fallback. The
+  decision budget follows the scope of the system (about 5 to 8 for one
+  component, up to 12 for a full system). Requirements and numbers come from
+  the user; what is unknown is written as an assumption to confirm. The user
+  still makes every decision, and when asked the agent says in chat which way
+  the known facts lean and what would flip it. The closing step is a design
+  review (standing assumptions, concerns pulling against each other, the
+  choices hardest to reverse, main risks, what to validate first) and a
+  decisions summary. `references/practice.md` is now `references/review.md`.
+  Listed under Architecture in the README.
 - **`config-chunks` plugin** (0.1.1 → 0.2.0) — **breaking:** the guided chunk
   onboarding skill is renamed from `ai-setup` to `chunks-setup` so the
   `/ai-setup` name can belong to the new role-based setup plugin. No alias is
