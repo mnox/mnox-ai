@@ -1,0 +1,1888 @@
+{
+  "lede": "The parts of the backend, the stack under them and the numbers they rest on. Boxes are responsibilities; whether they deploy separately is BK1. Hover a box for the gist and its connections, click it for the detail and the questions that land there.",
+  "zones": [
+    {
+      "id": "z-edge",
+      "label": "Edge and entry",
+      "blurb": "Where every client call arrives"
+    },
+    {
+      "id": "z-money",
+      "label": "Money path",
+      "blurb": "Synchronous services a send passes through"
+    },
+    {
+      "id": "z-product",
+      "label": "Product services",
+      "blurb": "Everything around the money"
+    },
+    {
+      "id": "z-data",
+      "label": "Data stores",
+      "blurb": "Where state lives"
+    },
+    {
+      "id": "z-async",
+      "label": "Async and events",
+      "blurb": "Work that happens after the response"
+    },
+    {
+      "id": "z-outside",
+      "label": "Outside parties",
+      "blurb": "Systems we call but do not run"
+    },
+    {
+      "id": "z-platform",
+      "label": "Platform",
+      "blurb": "Where it all runs"
+    }
+  ],
+  "components": [
+    {
+      "id": "gateway",
+      "zone": "z-edge",
+      "type": "service",
+      "kind": "open",
+      "label": "API gateway",
+      "sub": "TLS, auth check, rate limits, idempotency",
+      "what": "The single way in for the apps. Terminates TLS, checks the session token, applies per-user and per-device rate limits, and requires an idempotency key on every money-moving call.",
+      "why": "Retried calls with side effects (a double tap, a timeout and retry) must be recognised before they reach the payment path.",
+      "stack": "Managed load balancer and edge firewall in front of a thin gateway; rate-limit counters in the cache.",
+      "scale": [
+        "Takes every client request: about 1,000 a second at peak, most of them reads.",
+        "Rate limits per user, per device and per IP stop scripted sign-ups and card testing."
+      ],
+      "failure": "If the gateway is down, nothing works. It runs in every zone with no state of its own; a cold cache only loosens rate limits for a moment.",
+      "summary": "summary:gateway"
+    },
+    {
+      "id": "auth",
+      "zone": "z-edge",
+      "type": "service",
+      "kind": "plain",
+      "label": "Auth and sessions",
+      "sub": "tokens, devices, step-up",
+      "what": "Issues and refreshes session tokens, binds them to a device, and asks for a step-up check (biometric, one-time code) before risky actions such as a large send or a new bank link.",
+      "why": "Every call must say who the caller is, and money movement needs stronger proof than reading a feed.",
+      "stack": "Short-lived signed access tokens, refresh tokens stored server-side per device.",
+      "scale": [
+        "Token checks are local signature checks; only refreshes reach the store."
+      ],
+      "failure": "Existing sessions keep working on cached signing keys; new sign-ins and refreshes fail until it recovers.",
+      "summary": "summary:identity"
+    },
+    {
+      "id": "pay-svc",
+      "zone": "z-money",
+      "type": "service",
+      "kind": "fork",
+      "fork": "BK9",
+      "label": "Payments orchestrator",
+      "sub": "state per payment, every step resumable",
+      "what": "Owns the life of a payment: validate, apply limits and fees, ask risk, post to the ledger, pull funding if needed, complete or unwind. Every step is recorded so a crash in the middle resumes rather than repeats.",
+      "why": "A payment is a multi-step process that must survive a crash between the ledger posting and the bank pull, and wait days for a bank return.",
+      "stack": "Payment state in the core database, driven by an outbox and workers; see BK9 for a workflow engine instead.",
+      "scale": [
+        "About 12 payments a second on average and 120 at peak at launch.",
+        "The synchronous part must fit the latency budget in BK8."
+      ],
+      "failure": "New sends are refused with a clear message. Payments already accepted stay in their recorded state and resume when it returns; none is posted twice.",
+      "summary": "summary:pay"
+    },
+    {
+      "id": "ledger-svc",
+      "zone": "z-money",
+      "type": "service",
+      "kind": "open",
+      "label": "Ledger service",
+      "sub": "post balanced entries, read balances",
+      "what": "The only writer to the ledger. Accepts a posting (a set of entries that sum to zero), checks the debited balance inside the same transaction, and writes an outbox event with it.",
+      "why": "Money must be exactly right immediately, so one narrow interface guards every write.",
+      "stack": "A small service with a posting API keyed by an idempotency id; no business rules beyond balance checks.",
+      "scale": [
+        "About four entries per payment: 500 entry writes a second at launch peak.",
+        "Hot accounts (BK10) are the first thing that stops it scaling."
+      ],
+      "failure": "No money moves while it is down; the orchestrator holds payments in their pending state and retries with the same posting id.",
+      "summary": "summary:ledger"
+    },
+    {
+      "id": "risk-svc",
+      "zone": "z-money",
+      "type": "service",
+      "kind": "fork",
+      "fork": "D2",
+      "label": "Risk decision",
+      "sub": "approve, hold or decline",
+      "what": "Scores each payment and sign-up from device, account history and graph features, screens names against sanctions lists, and returns approve, hold or decline.",
+      "why": "We carry fraud losses (M4) and money can leave quickly, so the decision has to be made before the money moves.",
+      "stack": "Rules first, a model later; features read from the cache and refreshed from the stream.",
+      "scale": [
+        "Called on every send: the same 120 a second at peak.",
+        "Budget of about 150 ms at the 99th percentile inside the send."
+      ],
+      "failure": "If scoring is slow or down, a fallback rule applies: small payments between established friends pass, everything else is held for review.",
+      "summary": "summary:risk"
+    },
+    {
+      "id": "limits-svc",
+      "zone": "z-money",
+      "type": "service",
+      "kind": "open",
+      "label": "Limits and fees",
+      "sub": "evaluated on every payment",
+      "what": "Works out whether a payment is within the user's sending limits for their verification tier, and what fee applies, before the ledger is touched.",
+      "why": "Limits differ by verification tier (M3) and change without a release (K1).",
+      "stack": "A library over cached policy, called in process by the orchestrator.",
+      "scale": [
+        "Needs rolling totals per user per day and week; kept as counters beside the ledger, not recomputed from history."
+      ],
+      "failure": "Runs inside the orchestrator, so it fails with it. If policy cannot be read, the last known rules apply.",
+      "summary": "summary:limits"
+    },
+    {
+      "id": "rails-svc",
+      "zone": "z-money",
+      "type": "service",
+      "kind": "fork",
+      "fork": "K4",
+      "label": "Funding and payout adapters",
+      "sub": "one adapter per rail and partner",
+      "what": "Turns a funding pull or a payout into the partner's API calls and files, and turns their results back into our events.",
+      "why": "Each rail has its own API, cut-offs and return codes; the rest of the system should see one interface.",
+      "stack": "One adapter per partner behind a common interface; commands arrive on a work queue.",
+      "scale": [
+        "Partner APIs rate-limit us, so the queue absorbs peaks.",
+        "Instant payouts are a separate, faster path with a fee (G3)."
+      ],
+      "failure": "Commands wait on the queue and retry with the partner's idempotency key; a long outage is a status message and, with two partners, a re-route.",
+      "summary": "summary:rails"
+    },
+    {
+      "id": "identity-svc",
+      "zone": "z-product",
+      "type": "service",
+      "kind": "fork",
+      "fork": "M3",
+      "label": "Identity and onboarding",
+      "sub": "accounts, verification tiers, people lookup",
+      "what": "Creates accounts, runs identity verification through the vendor, tracks each user's verification tier, and answers people lookups by phone, email or username.",
+      "why": "What an unverified user may do (M3) sets the limits, and finding friends drives growth.",
+      "stack": "A service over the core database; documents go to object storage, never to the database.",
+      "scale": [
+        "Sign-ups are bursty after a growth push; the vendor call takes seconds, so it runs asynchronously with a pending tier."
+      ],
+      "failure": "Sign-up queues at the pending tier; existing users are unaffected.",
+      "summary": "summary:identity"
+    },
+    {
+      "id": "feed-svc",
+      "zone": "z-product",
+      "type": "service",
+      "kind": "fork",
+      "fork": "BK11",
+      "label": "Social feed",
+      "sub": "timelines built from payment events",
+      "what": "Builds each user's feed from completed-payment events, applies visibility (C6), and serves pages to the app. Never reads the ledger.",
+      "why": "The social feed is in scope (S4), and it may lag the ledger by seconds.",
+      "stack": "Consumes the event stream; timelines held in the cache with the core database as the source.",
+      "scale": [
+        "The heaviest read path: opened on most app sessions.",
+        "Fan-out on write turns one payment into one write per friend."
+      ],
+      "failure": "The feed goes stale or empty; payments are unaffected.",
+      "summary": "summary:feed"
+    },
+    {
+      "id": "requests-svc",
+      "zone": "z-product",
+      "type": "service",
+      "kind": "open",
+      "label": "Requests and splits",
+      "sub": "pending requests, scheduled sends",
+      "what": "Holds payment requests and split bills until they are paid, declined or expire, and hands scheduled payments to the scheduler.",
+      "why": "Requests and splits are in scope (S5), each with its own states and an expiry.",
+      "stack": "A module over the core database.",
+      "scale": [
+        "Small next to payments; expiry is a time-driven sweep, not a per-request timer."
+      ],
+      "failure": "Requests cannot be created or paid; plain sends still work.",
+      "summary": "summary:requests"
+    },
+    {
+      "id": "notify-svc",
+      "zone": "z-product",
+      "type": "service",
+      "kind": "plain",
+      "label": "Notifications",
+      "sub": "templates, preferences, de-duplication",
+      "what": "Turns events into push, text and email messages, applies each user's preferences and quiet hours, de-duplicates, and hands them to the providers.",
+      "why": "People must hear about money in, money out and requests, and invited non-users are reached only this way (P2).",
+      "stack": "Consumes the event stream; sends through a work queue per channel.",
+      "scale": [
+        "About three messages per payment; bursts of several hundred a second at peak."
+      ],
+      "failure": "Messages are delayed, not lost; the app shows the truth when opened.",
+      "summary": "summary:notify"
+    },
+    {
+      "id": "policy-svc",
+      "zone": "z-product",
+      "type": "service",
+      "kind": "open",
+      "label": "Policy and configuration",
+      "sub": "limits, fees, thresholds, flags",
+      "what": "Stores limits, fees, hold periods, risk thresholds and feature flags as versioned data; publishes each approved change.",
+      "why": "Those rules must change without a release (K1) and every change needs approval and an audit record (K2).",
+      "stack": "Versioned rows in the core database, cached in every service, change events on the stream.",
+      "scale": [
+        "Read on every payment, written a few times a week."
+      ],
+      "failure": "Services keep the last version they loaded; changes wait.",
+      "summary": "summary:policy"
+    },
+    {
+      "id": "cases-svc",
+      "zone": "z-product",
+      "type": "service",
+      "kind": "open",
+      "label": "Cases and disputes",
+      "sub": "claims, evidence, deadlines",
+      "what": "Opens and tracks dispute, fraud and compliance cases with their evidence, owner and regulatory deadline, and asks the ledger for provisional credits and reversals.",
+      "why": "Unauthorised-payment claims run on a legal clock, and returns and screening matches need a queue a person works.",
+      "stack": "A small service on the core database; deadlines are scheduler jobs.",
+      "scale": [
+        "Hundreds of new cases a day at launch; the deadline queue is the hot read."
+      ],
+      "failure": "New claims queue in the app and are opened late; a missed deadline is a regulatory breach, so the deadline job alerts on its own.",
+      "summary": "summary:disputes"
+    },
+    {
+      "id": "console-svc",
+      "zone": "z-product",
+      "type": "service",
+      "kind": "open",
+      "label": "Back-office console",
+      "sub": "staff roles, step-up, every action audited",
+      "what": "The staff application's backend: account lookup, restrictions and holds, case work and rule changes, each behind a role and written to the audit store.",
+      "why": "Staff can freeze accounts and change limits; each action must be attributable.",
+      "stack": "Internal web app behind staff single sign-on, calling the product services.",
+      "scale": [
+        "A few hundred staff; low volume, high consequence."
+      ],
+      "failure": "Staff cannot act; customer flows carry on. Actions are refused, never unaudited.",
+      "summary": "summary:console"
+    },
+    {
+      "id": "ledger-db",
+      "zone": "z-data",
+      "type": "store",
+      "kind": "fork",
+      "fork": "BK3",
+      "label": "Ledger database",
+      "sub": "append-only entries, balances, outbox",
+      "what": "Holds every ledger entry, the current balance per account, and the outbox rows written in the same transaction.",
+      "why": "The ledger is the record of truth for money (D1), so it needs strong transactions and no lost writes.",
+      "stack": "Managed PostgreSQL: one primary, a synchronous standby in another zone, and a read replica for statements and support.",
+      "scale": [
+        "About 0.6 TB of entries a year at launch volume, including indexes.",
+        "One primary carries launch load with room to spare; tens of millions of payments a day would need partitioning by account."
+      ],
+      "failure": "Failover to the synchronous standby takes under a minute and loses nothing committed. During it, sends are refused and retried.",
+      "summary": "summary:ledger"
+    },
+    {
+      "id": "core-db",
+      "zone": "z-data",
+      "type": "store",
+      "kind": "open",
+      "label": "Core database",
+      "sub": "users, payments, requests, friends",
+      "what": "Everything that is not money: users and devices, payment state, requests, the friend graph, policy versions.",
+      "why": "The product needs joins and transactions across these, and none of it needs the ledger's change control.",
+      "stack": "Managed PostgreSQL, separate from the ledger, with read replicas.",
+      "scale": [
+        "Grows with users and payments; history retention decides how large."
+      ],
+      "failure": "Sign-ins and new payments stop; money already in the ledger is safe.",
+      "summary": "summary:pay"
+    },
+    {
+      "id": "cache",
+      "zone": "z-data",
+      "type": "cache",
+      "kind": "open",
+      "label": "Cache",
+      "sub": "sessions, counters, policy, feeds",
+      "what": "In-memory store for rate-limit counters, cached policy, risk features and feed pages. Idempotency keys are not here: they live in the idempotency_keys table so they commit with the payment.",
+      "why": "Reads outnumber writes about thirty to one, and the gateway must check rate limits in a millisecond.",
+      "stack": "Managed in-memory key-value store, replicated across zones.",
+      "scale": [
+        "Tens of gigabytes; sized by feed pages, not by money."
+      ],
+      "failure": "A cold cache is slow, not wrong: every lookup falls back to its database.",
+      "summary": "summary:gateway"
+    },
+    {
+      "id": "search-index",
+      "zone": "z-data",
+      "type": "store",
+      "kind": "open",
+      "label": "People search index",
+      "sub": "only if fuzzy search is needed",
+      "what": "A search index over names and usernames for finding people, ranked by mutual friends.",
+      "why": "Only needed if people search by name with typos (BK15); exact lookups use the core database.",
+      "stack": "A managed search engine fed from the stream.",
+      "scale": [
+        "One document per user; small."
+      ],
+      "failure": "Search returns nothing; exact phone and username lookups still work.",
+      "summary": "summary:growth"
+    },
+    {
+      "id": "object-store",
+      "zone": "z-data",
+      "type": "store",
+      "kind": "plain",
+      "label": "Object storage",
+      "sub": "documents, statements, partner files",
+      "what": "Identity documents, generated statements and tax forms, partner settlement files and archived ledger history.",
+      "why": "Large objects never belong in the transactional databases.",
+      "stack": "Cloud object storage with encryption, versioning and retention locks.",
+      "scale": [
+        "About 0.6 TB of identity documents in year one under progressive verification."
+      ],
+      "failure": "Uploads and downloads fail; nothing in the money path depends on it.",
+      "summary": "summary:reporting"
+    },
+    {
+      "id": "warehouse",
+      "zone": "z-data",
+      "type": "store",
+      "kind": "open",
+      "label": "Analytics warehouse",
+      "sub": "funnels, risk models, finance reports",
+      "what": "A columnar copy of events and ledger history for analytics, experiments, risk model training and finance reports.",
+      "why": "Heavy queries must never touch the production databases (BK13).",
+      "stack": "Managed columnar warehouse loaded from the stream, minutes behind.",
+      "scale": [
+        "Grows fastest of all stores: every event is kept."
+      ],
+      "failure": "Reports go stale; nothing user-facing changes.",
+      "summary": "summary:analytics"
+    },
+    {
+      "id": "audit-store",
+      "zone": "z-data",
+      "type": "store",
+      "kind": "constraint",
+      "label": "Audit log",
+      "sub": "staff actions and config changes",
+      "what": "An append-only record of every staff action, policy change and data access in the back office.",
+      "why": "Staff can freeze accounts and change limits; each action must be attributable.",
+      "note": "The partner bank and regulators require an immutable, exportable record kept for years.",
+      "stack": "Write-once storage with retention lock, fed by every service that acts on staff requests.",
+      "scale": [
+        "Small: thousands of records a day."
+      ],
+      "failure": "Back-office actions are refused rather than performed without a record.",
+      "summary": "summary:console"
+    },
+    {
+      "id": "outbox",
+      "zone": "z-async",
+      "type": "job",
+      "kind": "plain",
+      "label": "Outbox relay",
+      "sub": "every ledger write becomes one event",
+      "what": "Reads outbox rows written in the same transaction as each posting and publishes them to the stream in order, then marks them sent.",
+      "why": "A database write and an event must both happen; publishing straight from the service would lose events on a crash.",
+      "stack": "Change-data capture or a polling relay per database.",
+      "scale": [
+        "Matches ledger write volume; lag is the key health number."
+      ],
+      "failure": "Events back up in the outbox and flow again on recovery, in order. Downstream lags; money does not.",
+      "summary": "summary:stream"
+    },
+    {
+      "id": "stream",
+      "zone": "z-async",
+      "type": "stream",
+      "kind": "fork",
+      "fork": "BK4",
+      "label": "Event stream",
+      "sub": "ordered per account, replayable",
+      "what": "Carries payment, ledger and profile events to the feed, notifications, risk features, search and the warehouse. Keyed by account so each account's events stay in order.",
+      "why": "Several independent consumers need each event, and some must rebuild from history.",
+      "stack": "A managed partitioned log with seven days of retention.",
+      "scale": [
+        "About 10 million events a day at launch.",
+        "Ordering holds only within a partition, so the key is the account."
+      ],
+      "failure": "Consumers fall behind and catch up; the outbox holds what has not been published.",
+      "summary": "summary:stream"
+    },
+    {
+      "id": "queues",
+      "zone": "z-async",
+      "type": "queue",
+      "kind": "plain",
+      "label": "Work queues",
+      "sub": "funding pulls, payouts, sends; dead letters",
+      "what": "Durable commands with one consumer each: pull funding, push a payout, send a message. Failed messages retry with backoff, then park in a dead-letter queue for a person to look at.",
+      "why": "Partner calls are slow, rate-limited and must not be lost.",
+      "stack": "Managed queues with visibility timeouts and dead-letter queues.",
+      "scale": [
+        "Absorbs rent-day peaks so the partner sees a steady rate."
+      ],
+      "failure": "Commands wait; every consumer is idempotent, so redelivery is safe.",
+      "summary": "summary:rails"
+    },
+    {
+      "id": "scheduler",
+      "zone": "z-async",
+      "type": "scheduler",
+      "kind": "open",
+      "label": "Scheduler",
+      "sub": "scheduled sends, expiry, hold releases",
+      "what": "Fires time-driven work: scheduled payments, expiry of unclaimed money and requests, release of held funds, nightly exports.",
+      "why": "Scheduled payments (S5) and unclaimed-money expiry (U3) are driven by time, not by a request.",
+      "stack": "Due times stored as rows and swept every minute; no in-memory timers.",
+      "scale": [
+        "Most work bunches on the first of the month and at midnight."
+      ],
+      "failure": "Work fires late, never twice: each run claims its row before acting.",
+      "summary": "summary:scheduler"
+    },
+    {
+      "id": "jobs",
+      "zone": "z-async",
+      "type": "job",
+      "kind": "constraint",
+      "label": "Batch and file jobs",
+      "sub": "reconciliation, statements, filings",
+      "what": "Daily reconciliation against partner files, statement and tax-form generation, regulatory exports, archiving.",
+      "why": "Our books must match the bank's every day (U1).",
+      "note": "Partner settlement files arrive on the bank's schedule and cut-offs, including weekends and holidays.",
+      "stack": "Batch workers reading the ledger replica and object storage.",
+      "scale": [
+        "One settlement file per rail per business day; millions of rows at launch volume."
+      ],
+      "failure": "A missed run is re-run; mismatches go to finance operations as a queue of breaks.",
+      "summary": "summary:recon"
+    },
+    {
+      "id": "inbox",
+      "zone": "z-async",
+      "type": "queue",
+      "kind": "open",
+      "label": "Partner event inbox",
+      "sub": "signed webhooks, de-duplicated",
+      "what": "Receives the partner's webhooks, checks signatures, stores each one by its partner event id, and hands it to the orchestrator once.",
+      "why": "Partners send duplicates and out-of-order results; each must change state exactly once.",
+      "stack": "A public endpoint that only stores and acknowledges; processing happens from the stored row.",
+      "scale": [
+        "Roughly one result per funding pull or payout."
+      ],
+      "failure": "The partner retries delivery; the daily file catches anything still missing.",
+      "summary": "summary:rails"
+    },
+    {
+      "id": "ext-bank",
+      "zone": "z-outside",
+      "type": "external",
+      "kind": "constraint",
+      "label": "Bank partner and processor",
+      "sub": "bank transfers, card rails",
+      "what": "Holds customer funds and moves money between banks and card networks.",
+      "why": "We do not hold licences ourselves (M1).",
+      "note": "The partner sets rate limits, cut-off times, return windows and its own maintenance windows.",
+      "scale": [
+        "Their API rate limit, not ours, caps funding pulls per second."
+      ],
+      "failure": "Commands queue; users see payments as pending, and instant payout is switched off.",
+      "summary": "summary:bank"
+    },
+    {
+      "id": "ext-kyc",
+      "zone": "z-outside",
+      "type": "external",
+      "kind": "plain",
+      "label": "Identity verification vendor",
+      "sub": "documents and identity data",
+      "what": "Checks identity documents and data and returns a result, sometimes minutes later.",
+      "why": "Verification is bought, not built.",
+      "scale": [
+        "Called per verification attempt; priced per check."
+      ],
+      "failure": "Verification waits at the pending tier; users keep unverified limits.",
+      "summary": "summary:kyc"
+    },
+    {
+      "id": "ext-push",
+      "zone": "z-outside",
+      "type": "external",
+      "kind": "plain",
+      "label": "Push, text and email providers",
+      "sub": "delivery",
+      "what": "Deliver messages to devices, phones and inboxes.",
+      "why": "Delivery to phones goes through platform and carrier gateways.",
+      "scale": [
+        "Text messages cost money per send; push is free but unreliable."
+      ],
+      "failure": "Messages are delayed; the queue retries and falls back to another channel where allowed.",
+      "summary": "summary:push"
+    },
+    {
+      "id": "ext-sanctions",
+      "zone": "z-outside",
+      "type": "external",
+      "kind": "constraint",
+      "label": "Sanctions and watchlist data",
+      "sub": "watchlists",
+      "what": "Lists every customer and counterparty is screened against, refreshed daily.",
+      "why": "Screening is a legal duty for anyone moving money.",
+      "note": "Regulators require screening at sign-up and on every payment, and re-screening when lists change.",
+      "scale": [
+        "A local copy of the lists keeps the check inside the risk budget."
+      ],
+      "failure": "If the list cannot be refreshed, the last copy is used and the gap is logged.",
+      "summary": "summary:sanctions"
+    },
+    {
+      "id": "compute",
+      "zone": "z-platform",
+      "type": "infra",
+      "kind": "fork",
+      "fork": "BK6",
+      "label": "Compute and hosting",
+      "sub": "one cloud, managed services",
+      "what": "Where the services run, and which managed databases, queues and logs are used.",
+      "why": "A small team should operate as little infrastructure as possible.",
+      "stack": "Containers on a managed orchestrator, managed data services, infrastructure as code.",
+      "scale": [
+        "Stateless services scale out on request rate; the databases scale up."
+      ],
+      "failure": "A zone failure is absorbed by running every service in at least three zones.",
+      "summary": "summary:gateway"
+    },
+    {
+      "id": "regions",
+      "zone": "z-platform",
+      "type": "infra",
+      "kind": "fork",
+      "fork": "BK7",
+      "label": "Region topology",
+      "sub": "primary region plus warm standby",
+      "what": "How many regions run the system and what each one does.",
+      "why": "The partner bank expects a tested recovery plan for losing a region.",
+      "stack": "One primary region across three zones; data replicated to a standby region.",
+      "scale": [
+        "Users are in one country (M2), so one region serves them within latency."
+      ],
+      "failure": "Losing the primary region means a rehearsed failover of up to an hour.",
+      "summary": "summary:bank"
+    }
+  ],
+  "links": [
+    {
+      "from": "gateway",
+      "to": "auth",
+      "mode": "sync",
+      "label": "checks the session"
+    },
+    {
+      "from": "gateway",
+      "to": "pay-svc",
+      "mode": "sync",
+      "label": "send, cancel, status"
+    },
+    {
+      "from": "gateway",
+      "to": "identity-svc",
+      "mode": "sync",
+      "label": "sign-up, lookup"
+    },
+    {
+      "from": "gateway",
+      "to": "feed-svc",
+      "mode": "sync",
+      "label": "feed pages"
+    },
+    {
+      "from": "gateway",
+      "to": "requests-svc",
+      "mode": "sync",
+      "label": "requests and splits"
+    },
+    {
+      "from": "gateway",
+      "to": "cache",
+      "mode": "data",
+      "label": "rate limits"
+    },
+    {
+      "from": "pay-svc",
+      "to": "limits-svc",
+      "mode": "sync",
+      "label": "limit and fee"
+    },
+    {
+      "from": "pay-svc",
+      "to": "risk-svc",
+      "mode": "sync",
+      "label": "approve, hold or decline"
+    },
+    {
+      "from": "pay-svc",
+      "to": "ledger-svc",
+      "mode": "sync",
+      "label": "posts entries"
+    },
+    {
+      "from": "pay-svc",
+      "to": "core-db",
+      "mode": "data",
+      "label": "payment state and idempotency keys"
+    },
+    {
+      "from": "pay-svc",
+      "to": "queues",
+      "mode": "async",
+      "label": "funding pulls, payouts"
+    },
+    {
+      "from": "limits-svc",
+      "to": "policy-svc",
+      "mode": "sync",
+      "label": "current rules"
+    },
+    {
+      "from": "risk-svc",
+      "to": "ext-sanctions",
+      "mode": "data",
+      "label": "screens against lists"
+    },
+    {
+      "from": "risk-svc",
+      "to": "cache",
+      "mode": "data",
+      "label": "features"
+    },
+    {
+      "from": "ledger-svc",
+      "to": "ledger-db",
+      "mode": "data",
+      "label": "entries and outbox in one transaction"
+    },
+    {
+      "from": "ledger-db",
+      "to": "outbox",
+      "mode": "data",
+      "label": "outbox rows"
+    },
+    {
+      "from": "outbox",
+      "to": "stream",
+      "mode": "async",
+      "label": "publishes in order"
+    },
+    {
+      "from": "queues",
+      "to": "rails-svc",
+      "mode": "async",
+      "label": "commands"
+    },
+    {
+      "from": "rails-svc",
+      "to": "ext-bank",
+      "mode": "sync",
+      "label": "partner API and files"
+    },
+    {
+      "from": "ext-bank",
+      "to": "inbox",
+      "mode": "async",
+      "label": "webhooks"
+    },
+    {
+      "from": "inbox",
+      "to": "pay-svc",
+      "mode": "async",
+      "label": "settled, returned"
+    },
+    {
+      "from": "identity-svc",
+      "to": "ext-kyc",
+      "mode": "sync",
+      "label": "verification checks"
+    },
+    {
+      "from": "identity-svc",
+      "to": "core-db",
+      "mode": "data",
+      "label": "users, tiers"
+    },
+    {
+      "from": "identity-svc",
+      "to": "object-store",
+      "mode": "data",
+      "label": "documents"
+    },
+    {
+      "from": "identity-svc",
+      "to": "search-index",
+      "mode": "data",
+      "label": "name search"
+    },
+    {
+      "from": "stream",
+      "to": "feed-svc",
+      "mode": "async",
+      "label": "completed payments"
+    },
+    {
+      "from": "stream",
+      "to": "notify-svc",
+      "mode": "async",
+      "label": "money in, money out"
+    },
+    {
+      "from": "stream",
+      "to": "warehouse",
+      "mode": "async",
+      "label": "every event"
+    },
+    {
+      "from": "stream",
+      "to": "search-index",
+      "mode": "async",
+      "label": "profile changes"
+    },
+    {
+      "from": "feed-svc",
+      "to": "cache",
+      "mode": "data",
+      "label": "timelines"
+    },
+    {
+      "from": "notify-svc",
+      "to": "ext-push",
+      "mode": "async",
+      "label": "messages"
+    },
+    {
+      "from": "policy-svc",
+      "to": "audit-store",
+      "mode": "data",
+      "label": "every change"
+    },
+    {
+      "from": "requests-svc",
+      "to": "scheduler",
+      "mode": "async",
+      "label": "due times"
+    },
+    {
+      "from": "scheduler",
+      "to": "pay-svc",
+      "mode": "async",
+      "label": "scheduled sends"
+    },
+    {
+      "from": "scheduler",
+      "to": "jobs",
+      "mode": "async",
+      "label": "nightly runs"
+    },
+    {
+      "from": "jobs",
+      "to": "ledger-db",
+      "mode": "data",
+      "label": "reads the replica"
+    },
+    {
+      "from": "jobs",
+      "to": "object-store",
+      "mode": "data",
+      "label": "partner files, statements"
+    },
+    {
+      "from": "stream",
+      "to": "cases-svc",
+      "mode": "async",
+      "label": "returns, screening matches"
+    },
+    {
+      "from": "cases-svc",
+      "to": "ledger-svc",
+      "mode": "sync",
+      "label": "provisional credits"
+    },
+    {
+      "from": "cases-svc",
+      "to": "core-db",
+      "mode": "data",
+      "label": "cases and evidence"
+    },
+    {
+      "from": "console-svc",
+      "to": "cases-svc",
+      "mode": "sync",
+      "label": "case work"
+    },
+    {
+      "from": "console-svc",
+      "to": "policy-svc",
+      "mode": "sync",
+      "label": "rule changes"
+    },
+    {
+      "from": "console-svc",
+      "to": "audit-store",
+      "mode": "data",
+      "label": "every staff action"
+    }
+  ],
+  "stack": [
+    {
+      "id": "stack-services",
+      "area": "Architecture",
+      "label": "Service boundaries",
+      "fork": "BK1",
+      "why": "Decides how many things deploy and fail separately, and whether payments and the ledger share a transaction.",
+      "affects": [
+        "backend:pay-svc",
+        "backend:ledger-svc",
+        "backend:compute"
+      ]
+    },
+    {
+      "id": "stack-runtime",
+      "area": "Language and runtime",
+      "label": "Backend language",
+      "fork": "BK2",
+      "why": "Sets the hiring pool, the money arithmetic and partner libraries available, and the memory profile of every service.",
+      "affects": [
+        "backend:compute",
+        "backend:risk-svc"
+      ]
+    },
+    {
+      "id": "stack-ledger-db",
+      "area": "Primary database",
+      "label": "Ledger store",
+      "fork": "BK3",
+      "why": "The one store where a wrong choice is a migration of customer money.",
+      "affects": [
+        "backend:ledger-db",
+        "backend:ledger-svc",
+        "summary:ledger"
+      ]
+    },
+    {
+      "id": "stack-workflow",
+      "area": "Orchestration",
+      "label": "Payment workflow",
+      "fork": "BK9",
+      "why": "Who resumes a half-finished payment after a crash, and how waits of days are modelled.",
+      "affects": [
+        "backend:pay-svc",
+        "backend:scheduler",
+        "backend:queues"
+      ]
+    },
+    {
+      "id": "stack-stream",
+      "area": "Events",
+      "label": "Event transport",
+      "fork": "BK4",
+      "why": "Whether consumers can replay history and how ordering is kept.",
+      "affects": [
+        "backend:stream",
+        "backend:outbox",
+        "backend:feed-svc",
+        "backend:warehouse"
+      ]
+    },
+    {
+      "id": "stack-cache",
+      "area": "Cache",
+      "label": "What the cache may hold",
+      "fork": "BK5",
+      "why": "Whether the cache stays an optimisation or joins the money path.",
+      "affects": [
+        "backend:cache",
+        "backend:ledger-svc"
+      ]
+    },
+    {
+      "id": "stack-hosting",
+      "area": "Hosting",
+      "label": "Where it runs",
+      "fork": "BK6",
+      "why": "How much infrastructure the team operates, and what evidence the partner bank can be given.",
+      "affects": [
+        "backend:compute",
+        "backend:regions"
+      ]
+    },
+    {
+      "id": "stack-topology",
+      "area": "Availability",
+      "label": "Region topology",
+      "fork": "BK7",
+      "why": "What survives a regional outage, and how much committed data could be lost.",
+      "affects": [
+        "backend:regions",
+        "backend:ledger-db",
+        "backend:stream"
+      ]
+    },
+    {
+      "id": "stack-warehouse",
+      "area": "Analytics",
+      "label": "Analytics source",
+      "fork": "BK13",
+      "why": "Whether heavy queries can ever reach production.",
+      "affects": [
+        "backend:warehouse",
+        "backend:stream"
+      ]
+    },
+    {
+      "id": "stack-search",
+      "area": "Search",
+      "label": "People search",
+      "fork": "BK15",
+      "why": "Whether a search index exists at all.",
+      "affects": [
+        "backend:search-index",
+        "backend:identity-svc"
+      ]
+    },
+    {
+      "id": "stack-keys",
+      "area": "Keys and secrets",
+      "label": "Key custody",
+      "fixed": "Cloud key management with hardware-backed keys; secrets injected at runtime, never in config files.",
+      "note": "Partner bank due diligence requires hardware-backed key custody and rotation records.",
+      "why": "Encrypts documents, tokens and partner credentials.",
+      "affects": [
+        "backend:identity-svc",
+        "backend:rails-svc",
+        "backend:object-store"
+      ]
+    }
+  ],
+  "scale": [
+    {
+      "id": "sc-users",
+      "kind": "load",
+      "headline": true,
+      "label": "Registered users",
+      "value": "1M → 20M",
+      "basis": "One million at launch, twenty million in three years.",
+      "question": "B1",
+      "values": {
+        "million": "1M → 20M",
+        "tens_of_millions": "20M → 80M"
+      },
+      "affects": [
+        "backend:core-db",
+        "backend:identity-svc"
+      ]
+    },
+    {
+      "id": "sc-pay-avg",
+      "kind": "load",
+      "headline": true,
+      "label": "Payments per second, average",
+      "value": "~12/s",
+      "basis": "One million payments a day ÷ 86,400 seconds ≈ 12 a second.",
+      "question": "B1",
+      "values": {
+        "million": "~12/s",
+        "tens_of_millions": "~120/s"
+      },
+      "affects": [
+        "backend:pay-svc",
+        "backend:ledger-svc"
+      ]
+    },
+    {
+      "id": "sc-pay-peak",
+      "kind": "load",
+      "headline": true,
+      "hot": true,
+      "label": "Payments per second, peak",
+      "value": "~120/s",
+      "basis": "Average × 10 for rent day, Friday evenings and holidays; × 3 if traffic is steady.",
+      "question": "B2",
+      "values": {
+        "steady": "~35/s",
+        "spiky": "~120/s"
+      },
+      "affects": [
+        "backend:pay-svc",
+        "backend:risk-svc",
+        "backend:queues",
+        "backend:ext-bank"
+      ]
+    },
+    {
+      "id": "sc-latency",
+      "kind": "latency",
+      "headline": true,
+      "label": "Send latency budget",
+      "value": "p99 < 1 s",
+      "basis": "Gateway 50 ms, limits 20 ms, risk 150 ms, ledger posting 100 ms, the rest headroom. Funding pulls and notifications run after the response.",
+      "question": "BK8",
+      "values": {
+        "fast": "p99 < 1 s",
+        "relaxed": "p99 < 3 s"
+      },
+      "affects": [
+        "backend:gateway",
+        "backend:pay-svc",
+        "backend:risk-svc",
+        "backend:ledger-svc"
+      ]
+    },
+    {
+      "id": "sc-hot-account",
+      "kind": "hotspot",
+      "headline": true,
+      "hot": true,
+      "label": "Hot accounts",
+      "value": "Fee and float accounts",
+      "basis": "Every fee-bearing payment posts to the same internal fee account, and every funding pull to the float account: up to 120 writes a second on one balance row.",
+      "question": "BK10",
+      "values": {
+        "none": "None above ~5/s",
+        "fee_accounts": "Fee and float accounts",
+        "customers": "Internal plus viral receivers"
+      },
+      "affects": [
+        "backend:ledger-db",
+        "backend:ledger-svc"
+      ]
+    },
+    {
+      "id": "sc-ledger-writes",
+      "kind": "load",
+      "label": "Ledger entry writes, peak",
+      "value": "~500/s",
+      "basis": "About four entries per payment (two legs, a fee, a funding leg) × 120 payments a second.",
+      "question": "B1",
+      "values": {
+        "million": "~500/s",
+        "tens_of_millions": "~5,000/s"
+      },
+      "affects": [
+        "backend:ledger-db",
+        "backend:ledger-svc",
+        "backend:outbox"
+      ]
+    },
+    {
+      "id": "sc-api",
+      "kind": "load",
+      "label": "API requests per second, peak",
+      "value": "~1,000/s",
+      "basis": "30% of users active daily × about 20 requests each ≈ 6 million a day, ≈ 70 a second, × 10 at peak, rounded up.",
+      "question": "B1",
+      "values": {
+        "million": "~1,000/s",
+        "tens_of_millions": "~10,000/s"
+      },
+      "affects": [
+        "backend:gateway",
+        "backend:cache",
+        "backend:compute"
+      ]
+    },
+    {
+      "id": "sc-read-write",
+      "kind": "load",
+      "hot": true,
+      "label": "Reads per payment",
+      "value": "~30 : 1",
+      "basis": "Balance and feed reads on every app open, against one write per payment. The feed is most of the reads.",
+      "question": "S4",
+      "values": {
+        "no_feed": "~8 : 1",
+        "private": "~30 : 1",
+        "public": "~80 : 1"
+      },
+      "affects": [
+        "backend:cache",
+        "backend:feed-svc",
+        "backend:ledger-db"
+      ]
+    },
+    {
+      "id": "sc-ledger-growth",
+      "kind": "storage",
+      "label": "Ledger growth",
+      "value": "~0.6 TB/year",
+      "basis": "1 million payments × 4 entries × about 400 bytes with indexes ≈ 1.6 GB a day.",
+      "question": "B1",
+      "values": {
+        "million": "~0.6 TB/year",
+        "tens_of_millions": "~6 TB/year"
+      },
+      "affects": [
+        "backend:ledger-db",
+        "backend:object-store",
+        "backend:warehouse"
+      ]
+    },
+    {
+      "id": "sc-events",
+      "kind": "load",
+      "label": "Events on the stream",
+      "value": "~10M/day",
+      "basis": "About eight events per payment (created, scored, posted, funded, completed, notified, feed, analytics) plus profile and sign-up events.",
+      "question": "B1",
+      "values": {
+        "million": "~10M/day",
+        "tens_of_millions": "~100M/day"
+      },
+      "affects": [
+        "backend:stream",
+        "backend:warehouse"
+      ]
+    },
+    {
+      "id": "sc-docs",
+      "kind": "storage",
+      "label": "Identity documents, year one",
+      "value": "~0.6 TB",
+      "basis": "About 20% of users upload documents under progressive verification, at about 3 MB each.",
+      "question": "M3",
+      "values": {
+        "upfront": "~3 TB",
+        "progressive": "~0.6 TB"
+      },
+      "affects": [
+        "backend:object-store",
+        "backend:identity-svc"
+      ]
+    },
+    {
+      "id": "sc-risk-latency",
+      "kind": "latency",
+      "label": "Risk decision budget",
+      "value": "p99 150 ms",
+      "basis": "The share of the send budget left for scoring once the ledger and gateway are counted.",
+      "question": "D2",
+      "values": {
+        "sync": "p99 150 ms",
+        "async": "Off the path, minutes"
+      },
+      "affects": [
+        "backend:risk-svc",
+        "backend:cache"
+      ]
+    },
+    {
+      "id": "sc-availability",
+      "kind": "availability",
+      "label": "Availability of send",
+      "value": "99.95%",
+      "basis": "About 22 minutes a month. The feed and notifications may degrade without counting against it.",
+      "question": "BK7",
+      "values": {
+        "single": "99.9%",
+        "standby": "99.95%",
+        "active": "99.99%"
+      },
+      "affects": [
+        "backend:regions",
+        "backend:ledger-db",
+        "backend:gateway"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "BK1",
+      "category": "D",
+      "tier": "assumption",
+      "depends": [
+        {
+          "question": "D1"
+        }
+      ],
+      "kind": "fork",
+      "importance": 4,
+      "q": "Do the backend responsibilities ship as one modular deployable, a modular core with a separate ledger, or a service per responsibility?",
+      "decides": "How many things deploy, scale and fail separately, and whether payments and the ledger can share one database transaction.",
+      "default": "ledger_split",
+      "assume": "One modular deployable for the product, with the ledger as its own small service and database from day one.",
+      "options": [
+        {
+          "id": "modular",
+          "label": "One modular deployable",
+          "when": "the team is under about fifteen engineers and the domain is still moving",
+          "impact": "One codebase and one deploy; module boundaries are enforced in code. Payments and the ledger can share a transaction while they share a database.",
+          "changes": [
+            "backend:pay-svc",
+            "backend:ledger-svc",
+            "backend:compute"
+          ]
+        },
+        {
+          "id": "ledger_split",
+          "label": "Modular core, separate ledger",
+          "when": "the ledger needs its own change control, audit scope and scaling",
+          "impact": "The ledger is a separate service and database with a narrow posting API. Payments reach it through idempotent calls, not shared transactions.",
+          "changes": [
+            "backend:ledger-svc",
+            "backend:ledger-db",
+            "backend:pay-svc",
+            "backend:outbox"
+          ]
+        },
+        {
+          "id": "services",
+          "label": "A service per responsibility",
+          "when": "several teams own separate domains from the start",
+          "impact": "Each box deploys and scales alone. Cross-service steps need sagas with compensation, and every call between them a timeout and an idempotency key.",
+          "changes": [
+            "backend:pay-svc",
+            "backend:ledger-svc",
+            "backend:risk-svc",
+            "backend:feed-svc",
+            "backend:queues",
+            "backend:compute"
+          ]
+        }
+      ],
+      "targets": [
+        "backend:stack-services",
+        "summary:pay"
+      ]
+    },
+    {
+      "id": "BK2",
+      "category": "T",
+      "tier": "assumption",
+      "kind": "fork",
+      "importance": 3,
+      "q": "Which language and runtime does the backend use?",
+      "decides": "The hiring pool, the libraries available for money arithmetic and partner SDKs, and the latency and memory profile of every service.",
+      "default": "jvm",
+      "assume": "Kotlin on the JVM, unless something is already mandated.",
+      "options": [
+        {
+          "id": "jvm",
+          "label": "Kotlin or Java on the JVM",
+          "when": "the team knows it, or partner SDKs and fintech libraries matter most",
+          "impact": "Mature decimal, workflow and partner libraries; more memory per instance and slower cold starts.",
+          "changes": [
+            "backend:stack-runtime",
+            "backend:compute"
+          ]
+        },
+        {
+          "id": "go",
+          "label": "Go",
+          "when": "the team wants small, fast services and simple deployment",
+          "impact": "Small binaries and low memory; fewer ready-made fintech libraries, so more is written in house.",
+          "changes": [
+            "backend:stack-runtime",
+            "backend:compute"
+          ]
+        },
+        {
+          "id": "ts",
+          "label": "TypeScript on Node",
+          "when": "one language across apps and backend matters more than raw throughput",
+          "impact": "Shared types with the web app; CPU-heavy work such as risk features needs a separate worker.",
+          "changes": [
+            "backend:stack-runtime",
+            "backend:risk-svc",
+            "backend:compute"
+          ]
+        }
+      ],
+      "targets": [
+        "backend:stack-runtime"
+      ]
+    },
+    {
+      "id": "BK3",
+      "category": "T",
+      "tier": "decision",
+      "depends": [
+        {
+          "question": "D1",
+          "is": [
+            "own"
+          ]
+        }
+      ],
+      "kind": "fork",
+      "importance": 5,
+      "q": "Where does the ledger live: a relational database with one primary, a distributed SQL store, or a purpose-built ledger engine?",
+      "decides": "How far one database carries the ledger before it must be partitioned, and which consistency guarantees come for free.",
+      "concerns": [
+        "data-growth"
+      ],
+      "impact": {
+        "why": "Sets how far one database carries the ledger before it must be partitioned, and which consistency guarantees come with the store instead of being built.",
+        "order": "Only open when we run our own ledger (D1). Partitioning, posting throughput and the history query path follow from it.",
+        "shapes": [
+          {
+            "area": "consistency",
+            "how": "Relational and distributed SQL give transactions; a ledger engine enforces balance checks itself."
+          },
+          {
+            "area": "infrastructure",
+            "how": "One primary, a multi-node cluster, or a specialised engine to operate."
+          },
+          {
+            "area": "data model",
+            "how": "Hand partitioning shapes keys around the account; an engine imposes its own account model."
+          },
+          {
+            "area": "cost",
+            "how": "Distributed SQL and ledger engines cost more per write than one primary."
+          }
+        ],
+        "hedge": {
+          "fit": "partly",
+          "how": "Keep postings behind a ledger service with the account id first in every key and index and queries scoped to one account, so the store can be partitioned or swapped by migration.",
+          "cost": "Composite keys and no cross-account joins from day one; changing stores is still a large, careful live migration."
+        }
+      },
+      "default": "relational",
+      "assume": "A managed relational database for the ledger, separate from the core database, with a synchronous standby.",
+      "options": [
+        {
+          "id": "relational",
+          "label": "Relational, one primary",
+          "when": "launch volume is near a million payments a day (B1)",
+          "impact": "Strong transactions and simple operations. Past a few thousand entry writes a second, the ledger has to be partitioned by account, by hand.",
+          "changes": [
+            "backend:ledger-db",
+            "backend:ledger-svc",
+            "backend:stack-ledger-db"
+          ]
+        },
+        {
+          "id": "distributed",
+          "label": "Distributed SQL",
+          "when": "volume starts in the tens of millions, or several regions must accept writes",
+          "impact": "Transactions across nodes and regions without hand sharding; higher write latency per entry and a larger bill.",
+          "changes": [
+            "backend:ledger-db",
+            "backend:regions",
+            "backend:stack-ledger-db",
+            "backend:sc-latency"
+          ]
+        },
+        {
+          "id": "engine",
+          "label": "Purpose-built ledger engine",
+          "when": "entry throughput or hot accounts dominate the design",
+          "impact": "Very high posting throughput with balance checks built in; a specialised store to operate, and history is queried through its own interface or the warehouse.",
+          "changes": [
+            "backend:ledger-db",
+            "backend:ledger-svc",
+            "backend:warehouse",
+            "backend:stack-ledger-db",
+            "data-model:ledger_entries",
+            "data-model:account_balances",
+            "operations:cp-ledger"
+          ]
+        }
+      ],
+      "targets": [
+        "backend:ledger-db",
+        "backend:stack-ledger-db",
+        "summary:ledger"
+      ]
+    },
+    {
+      "id": "BK4",
+      "category": "T",
+      "tier": "assumption",
+      "kind": "fork",
+      "importance": 3,
+      "q": "What carries events between services: a replayable partitioned log, managed queues and topics, or the database outbox alone?",
+      "decides": "Whether consumers can rebuild from history, how ordering is kept, and how many moving parts run at launch.",
+      "default": "log",
+      "assume": "A managed partitioned log keyed by account, seven days of retention.",
+      "options": [
+        {
+          "id": "log",
+          "label": "Replayable partitioned log",
+          "when": "several consumers need the same events and some must rebuild from history",
+          "impact": "Events are kept for days and replayed by key; ordering holds per account. A cluster to run, or a managed one to pay for.",
+          "changes": [
+            "backend:stream",
+            "backend:outbox",
+            "backend:feed-svc",
+            "backend:warehouse",
+            "backend:stack-stream"
+          ]
+        },
+        {
+          "id": "managed",
+          "label": "Managed queues and topics",
+          "when": "the team wants nothing to operate and replay is rare",
+          "impact": "No cluster; fan-out by subscription. Replay means re-reading the outbox table, and ordering is per queue at best.",
+          "changes": [
+            "backend:stream",
+            "backend:queues",
+            "backend:stack-stream"
+          ]
+        },
+        {
+          "id": "outbox_only",
+          "label": "Outbox polled by consumers",
+          "when": "launch traffic is low and there are only two or three consumers",
+          "impact": "Fewest parts; consumers poll the outbox table. Database load grows with each consumer, so a log replaces it later.",
+          "changes": [
+            "backend:stream",
+            "backend:outbox",
+            "backend:ledger-db",
+            "backend:stack-stream"
+          ]
+        }
+      ],
+      "targets": [
+        "backend:stream",
+        "backend:stack-stream"
+      ]
+    },
+    {
+      "id": "BK5",
+      "category": "C",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 3,
+      "q": "May a balance ever be served from the cache?",
+      "decides": "Whether the cache is an optimisation for sessions, keys and feeds, or part of the money path with invalidation on every posting.",
+      "default": "never",
+      "assume": "Balances are always read from the ledger or its replica; the cache never holds money.",
+      "options": [
+        {
+          "id": "never",
+          "label": "Never",
+          "impact": "Every balance read goes to the ledger or its replica. The cache holds sessions, idempotency keys, rate-limit counters, policy and feed pages.",
+          "changes": [
+            "backend:cache",
+            "backend:ledger-db",
+            "backend:sc-read-write"
+          ]
+        },
+        {
+          "id": "display",
+          "label": "Display balance only",
+          "impact": "App opens show a cached balance that may lag by a second; every send re-checks against the ledger. Far fewer ledger reads, and an invalidation event per posting.",
+          "changes": [
+            "backend:cache",
+            "backend:ledger-svc",
+            "backend:outbox"
+          ]
+        }
+      ],
+      "targets": [
+        "backend:cache",
+        "backend:stack-cache"
+      ]
+    },
+    {
+      "id": "BK6",
+      "category": "T",
+      "tier": "assumption",
+      "kind": "fork",
+      "importance": 4,
+      "q": "How does it run: managed services on one cloud, portable containers on an orchestrator the team runs, or a platform as a service?",
+      "decides": "How much infrastructure the team operates, how hard leaving a cloud would be, and what isolation and key custody can be shown to the partner bank.",
+      "default": "managed",
+      "assume": "One cloud, managed databases, queues and log, containers on a managed orchestrator.",
+      "options": [
+        {
+          "id": "managed",
+          "label": "One cloud, managed services",
+          "when": "the team is small and speed matters more than portability",
+          "impact": "Least to operate. Moving to another cloud later is a migration project.",
+          "changes": [
+            "backend:compute",
+            "backend:regions",
+            "backend:stack-hosting"
+          ]
+        },
+        {
+          "id": "portable",
+          "label": "Portable containers",
+          "when": "a partner or regulator requires an exit plan or a second cloud",
+          "impact": "The same deployment runs anywhere; the team runs the orchestrator, networking and their upgrades, and self-hosts what was managed.",
+          "changes": [
+            "backend:compute",
+            "backend:stream",
+            "backend:stack-hosting"
+          ]
+        },
+        {
+          "id": "paas",
+          "label": "Platform as a service",
+          "when": "a handful of engineers must ship a pilot in weeks",
+          "impact": "Fastest start; network isolation, key custody and audit evidence may not satisfy the partner bank's due diligence.",
+          "changes": [
+            "backend:compute",
+            "backend:stack-keys",
+            "backend:stack-hosting"
+          ]
+        }
+      ],
+      "targets": [
+        "backend:compute",
+        "backend:stack-hosting"
+      ]
+    },
+    {
+      "id": "BK7",
+      "category": "B",
+      "tier": "assumption",
+      "depends": [
+        {
+          "question": "BK3"
+        }
+      ],
+      "kind": "fork",
+      "importance": 4,
+      "q": "If a whole cloud region fails, how soon must sending work again, and may any committed money movement be lost?",
+      "decides": "One region, a warm standby region, or writes accepted in several regions.",
+      "default": "standby",
+      "assume": "A primary region across three zones and a warm standby region, with failover rehearsed and under an hour.",
+      "options": [
+        {
+          "id": "single",
+          "label": "One region, several zones",
+          "when": "an outage of hours once a year is survivable and payments may queue (B5)",
+          "impact": "Simplest. Survives a data-centre failure, not a regional one; recovery from backups takes hours.",
+          "changes": [
+            "backend:regions",
+            "backend:ledger-db",
+            "backend:sc-availability"
+          ]
+        },
+        {
+          "id": "standby",
+          "label": "Warm standby region",
+          "when": "the partner bank expects a tested recovery plan",
+          "impact": "Ledger and core data replicated to a second region with a rehearsed failover. Asynchronous replication can lose the last seconds of entries unless the ledger replicates synchronously.",
+          "changes": [
+            "backend:regions",
+            "backend:ledger-db",
+            "backend:core-db",
+            "backend:stream",
+            "backend:sc-availability"
+          ]
+        },
+        {
+          "id": "active",
+          "label": "Active in several regions",
+          "when": "users span continents, or minutes of downtime cost more than the complexity",
+          "impact": "Writes are accepted in several regions; the ledger needs a distributed store (BK3) or a home region per account.",
+          "changes": [
+            "backend:regions",
+            "backend:ledger-db",
+            "backend:stack-ledger-db",
+            "backend:sc-availability",
+            "backend:sc-latency"
+          ]
+        }
+      ],
+      "targets": [
+        "backend:regions",
+        "backend:stack-topology",
+        "backend:sc-availability"
+      ]
+    },
+    {
+      "id": "BK8",
+      "category": "B",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 3,
+      "q": "How long may a send take before the sender sees success, at the 99th percentile?",
+      "decides": "The latency budget split between gateway, limits, risk and the ledger posting, and what must move off the synchronous path.",
+      "default": "fast",
+      "assume": "Under a second at the 99th percentile; funding pulls and notifications always run after the response.",
+      "options": [
+        {
+          "id": "fast",
+          "label": "Under a second",
+          "impact": "Risk scoring gets about 150 ms and the ledger posting about 100 ms. Anything slower, including vendor calls, runs after the response.",
+          "changes": [
+            "backend:gateway",
+            "backend:pay-svc",
+            "backend:risk-svc",
+            "backend:sc-latency"
+          ]
+        },
+        {
+          "id": "relaxed",
+          "label": "A few seconds, with a pending state",
+          "impact": "Room for a slower risk model or a vendor call in the path; the app shows a pending state that must always resolve.",
+          "changes": [
+            "backend:pay-svc",
+            "backend:risk-svc",
+            "backend:sc-latency",
+            "backend:sc-risk-latency"
+          ]
+        }
+      ],
+      "targets": [
+        "backend:sc-latency",
+        "backend:gateway",
+        "backend:pay-svc"
+      ]
+    },
+    {
+      "id": "BK9",
+      "category": "D",
+      "tier": "assumption",
+      "kind": "fork",
+      "importance": 4,
+      "q": "Is each payment's multi-step life driven by a durable workflow engine, or by a state machine in the database with an outbox and retries?",
+      "decides": "Who resumes a payment after a crash between the ledger posting and the funding pull, and how waits of days for bank returns are modelled.",
+      "default": "state_machine",
+      "assume": "Payment state lives in the core database and workers drive each step from the outbox; stuck payments are swept.",
+      "options": [
+        {
+          "id": "engine",
+          "label": "Durable workflow engine",
+          "when": "payments wait days for returns and many steps need compensation",
+          "impact": "Each payment is a workflow with timers and retries built in. One more critical system to run, and its history grows with every payment.",
+          "changes": [
+            "backend:pay-svc",
+            "backend:scheduler",
+            "backend:queues",
+            "backend:stack-workflow",
+            "data-model:payment_transitions",
+            "operations:cp-payment-state"
+          ]
+        },
+        {
+          "id": "state_machine",
+          "label": "State machine in the database",
+          "when": "the steps are few and the team wants fewer systems",
+          "impact": "Payment state lives in the core database; an outbox and workers drive each step. Timers, retries and stuck-payment sweeps are built and tested in house.",
+          "changes": [
+            "backend:pay-svc",
+            "backend:core-db",
+            "backend:outbox",
+            "backend:scheduler",
+            "backend:jobs",
+            "backend:stack-workflow",
+            "data-model:payments.status",
+            "data-model:payment_transitions",
+            "operations:cp-payment-state"
+          ]
+        }
+      ],
+      "targets": [
+        "backend:pay-svc",
+        "backend:stack-workflow",
+        "summary:pay"
+      ]
+    },
+    {
+      "id": "BK10",
+      "category": "B",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 3,
+      "q": "Will any single account take a large share of payments: our own fee and float accounts, a popular seller, a viral fundraiser?",
+      "decides": "Whether one balance row becomes the write bottleneck of the whole ledger.",
+      "default": "fee_accounts",
+      "assume": "Only our internal fee and float accounts are hot; customer accounts are not.",
+      "options": [
+        {
+          "id": "none",
+          "label": "No account is unusually hot",
+          "impact": "One balance row per account, updated under a row lock.",
+          "changes": [
+            "backend:ledger-db",
+            "backend:sc-hot-account"
+          ]
+        },
+        {
+          "id": "fee_accounts",
+          "label": "Only our fee and float accounts",
+          "impact": "Internal accounts are split into many sub-accounts and summed for reporting; customer accounts stay single rows.",
+          "changes": [
+            "backend:ledger-svc",
+            "backend:ledger-db",
+            "backend:sc-hot-account"
+          ]
+        },
+        {
+          "id": "customers",
+          "label": "Some customer accounts too",
+          "impact": "Hot customer balances are split into shards with a reservation before each debit; balance reads sum the shards.",
+          "changes": [
+            "backend:ledger-svc",
+            "backend:ledger-db",
+            "backend:cache",
+            "backend:sc-hot-account"
+          ]
+        }
+      ],
+      "targets": [
+        "backend:sc-hot-account",
+        "backend:ledger-svc"
+      ]
+    },
+    {
+      "id": "BK11",
+      "category": "D",
+      "tier": "assumption",
+      "depends": [
+        {
+          "question": "S4",
+          "is": [
+            "private",
+            "public"
+          ]
+        }
+      ],
+      "kind": "fork",
+      "importance": 3,
+      "q": "How is the friends feed built: written into each friend's timeline when a payment completes, assembled when it is read, or both?",
+      "decides": "Write amplification on every payment against read cost on every app open, and whether the per-viewer feed_items table exists.",
+      "default": "on_write",
+      "assume": "Fan out on write into each friend's timeline; friend lists are a few hundred at most.",
+      "options": [
+        {
+          "id": "on_write",
+          "label": "On write",
+          "when": "friend lists are bounded and reads dominate",
+          "impact": "Each completed payment becomes one write per friend; an app open reads one precomputed page.",
+          "changes": [
+            "backend:feed-svc",
+            "backend:cache",
+            "backend:stream",
+            "backend:sc-read-write",
+            "data-model:feed_items",
+            "data-model:feed_stories",
+            "summary:stream"
+          ]
+        },
+        {
+          "id": "on_read",
+          "label": "On read",
+          "when": "the feed is rarely opened",
+          "impact": "No fan-out work; each feed open queries recent payments of every friend, which is slow without a heavy cache.",
+          "changes": [
+            "backend:feed-svc",
+            "backend:core-db",
+            "backend:cache",
+            "data-model:feed_items",
+            "data-model:feed_stories"
+          ]
+        },
+        {
+          "id": "hybrid",
+          "label": "Hybrid",
+          "when": "a few accounts have very large audiences, as with a public feed",
+          "impact": "Fan out on write for most accounts; merge the very large ones in at read time.",
+          "changes": [
+            "backend:feed-svc",
+            "backend:cache",
+            "backend:stream",
+            "data-model:feed_items",
+            "data-model:feed_stories"
+          ]
+        }
+      ],
+      "targets": [
+        "backend:feed-svc",
+        "summary:feed",
+        "data-model:feed_items"
+      ]
+    },
+    {
+      "id": "BK13",
+      "category": "T",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 3,
+      "q": "Where do analytics, risk models and finance reports read from?",
+      "decides": "Whether heavy queries can ever touch the production databases.",
+      "default": "warehouse",
+      "assume": "A separate warehouse loaded from the stream, minutes behind.",
+      "options": [
+        {
+          "id": "replica",
+          "label": "A read replica of production",
+          "impact": "Nothing new to run; a heavy query can lag the replica that statements and support rely on.",
+          "changes": [
+            "backend:warehouse",
+            "backend:ledger-db",
+            "backend:core-db"
+          ]
+        },
+        {
+          "id": "warehouse",
+          "label": "A warehouse fed from the stream",
+          "impact": "Production is never queried for analytics; data lands minutes behind and the pipeline needs its own schema handling.",
+          "changes": [
+            "backend:warehouse",
+            "backend:stream",
+            "backend:stack-warehouse"
+          ]
+        }
+      ],
+      "targets": [
+        "backend:warehouse",
+        "backend:stack-warehouse"
+      ]
+    },
+    {
+      "id": "BK15",
+      "category": "T",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 2,
+      "q": "How do people find each other: exact phone, email or username only, or name search with typos and ranking?",
+      "decides": "Whether a separate search index exists and how fresh it must be.",
+      "default": "exact",
+      "assume": "Exact lookups only at launch; contacts matching covers the rest.",
+      "options": [
+        {
+          "id": "exact",
+          "label": "Exact match only",
+          "impact": "Lookups are indexed queries on the core database; no search index to run.",
+          "changes": [
+            "backend:search-index",
+            "backend:core-db",
+            "backend:identity-svc"
+          ]
+        },
+        {
+          "id": "fuzzy",
+          "label": "Name search with ranking",
+          "impact": "A search index fed from the stream, seconds behind; ranking by mutual friends reads the friend graph.",
+          "changes": [
+            "backend:search-index",
+            "backend:stream",
+            "backend:stack-search"
+          ]
+        }
+      ],
+      "targets": [
+        "backend:search-index",
+        "backend:stack-search"
+      ]
+    }
+  ]
+}

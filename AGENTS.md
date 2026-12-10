@@ -17,6 +17,11 @@ skill is explicitly about Claude-specific tooling.
 - Run unit tests: `python3 -m unittest discover -s tests -t .`
 - Run lint: `ruff check .`
 - Validate portable skill export: `python3 scripts/export_skills.py --list`
+- Refresh the registry files vendored into `system-design` whenever the
+  design-blocks registry changes (rebuild its `dist/` first):
+  `python3 scripts/sync_design_blocks.py <design-blocks checkout>`; add
+  `--check` to fail when they are stale. Never hand-edit
+  `plugins/system-design/skills/system-design/references/registry/`.
 - Typecheck `session-tracker`: from `plugins/session-tracker`, run `bun install`
   if needed, then `bun run typecheck`
 

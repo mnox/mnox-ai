@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>__TITLE__</title>
+<style>
+__STYLES__
+</style>
+</head>
+<body>
+<a class="dm-skip" href="#dm-panels">Skip to content</a>
+<header class="dm-header" id="dm-header">
+  <div class="dm-wrap dm-header-row">
+    <div class="dm-brand">
+      <h1 class="dm-title" id="dm-title"></h1>
+      <p class="dm-prompt" id="dm-prompt"></p>
+    </div>
+    <div class="dm-header-tools" id="dm-tools"></div>
+  </div>
+  <div class="dm-wrap">
+    <nav class="dm-tabs" id="dm-tabs" role="tablist" aria-label="Design map sections"></nav>
+  </div>
+</header>
+<main class="dm-panels" id="dm-panels" tabindex="-1"></main>
+<aside class="dm-drawer" id="dm-drawer" aria-labelledby="dm-drawer-title" role="dialog" aria-modal="false">
+  <div class="dm-drawer-head">
+    <div class="dm-drawer-heading">
+      <div class="dm-drawer-kicker" id="dm-drawer-kicker"></div>
+      <h2 class="dm-drawer-title" id="dm-drawer-title" tabindex="-1"></h2>
+    </div>
+    <button type="button" class="dm-icon-button" id="dm-drawer-close" aria-label="Close panel"></button>
+  </div>
+  <div class="dm-drawer-body" id="dm-drawer-body"></div>
+</aside>
+<div class="dm-tooltip" id="dm-tooltip" role="tooltip"></div>
+<div class="dm-toast" id="dm-toast" role="status" aria-live="polite"></div>
+<script id="dm-boot" type="application/json">__BOOT__</script>
+__SCRIPTS__
+<script>DesignMap.boot(JSON.parse(document.getElementById('dm-boot').textContent));</script>
+</body>
+</html>

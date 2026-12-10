@@ -168,6 +168,32 @@ Check every trigger in `forks.md` and record which fired.
 | Cost drivers | Always, briefly | Which component dominates the bill at scale? |
 | Cost per tenant | Shared infrastructure | Does spend follow customer activity, and can you attribute it? |
 
+## Registry concerns behind the elements
+
+Many elements are where a registry concern lands. When the concern is live,
+its positions are the possible answers to the element's question; read them
+with `python3 scripts/concerns.py --concern <id>` rather than inventing them.
+A live concern in an area marked `skip` contradicts the verdict: revisit one or
+the other.
+
+| Area | Concerns |
+|---|---|
+| B. Product surface | `human-notifications`, `search-needs`, `bulk-import-export`, `inbound-webhooks`, `webhook-delivery`, `client-surfaces`, `offline-sync`, `realtime-updates` |
+| C. Control plane and tenancy | `tenant-isolation`, `extensibility`, `feature-exposure`, `fair-share`, `workload-isolation` |
+| D. Billing and metering | `conserved-quantities` (credits, quotas), `external-finality` (payment provider events), `cost-per-unit` |
+| E. Data | `storage-model`, `source-of-truth`, `data-growth`, `hot-keys`, `cache-staleness`, `large-binary-content`, `retention-and-deletion`, `logical-recovery`, `data-residency`, `schema-evolution`, `history-model`, `read-model-shape` |
+| F. Interfaces | `delivery-semantics` (idempotency), `api-evolution`, `third-party-apis`, `delegated-access`, `realtime-updates` |
+| G. Async and eventing | `response-boundary`, `execution-shape`, `durable-state`, `time-triggered-work`, `backpressure`, `ordering-guarantees`, `compensation` |
+| H. Security and compliance | `identity-source`, `authorization-model`, `audit-trail`, `sensitive-data`, `consent-and-lawful-basis`, `abuse-and-fraud`, `identity-verification`, `workload-identity-model` |
+| I. Reliability and scale | `availability-target`, `peak-load`, `load-variability`, `hot-keys`, `workload-isolation`, `backpressure`, `geo-distribution` |
+| J. Operations | `observability`, `logical-recovery` |
+| K. Delivery and rollout | `release-strategy`, `feature-exposure`, `schema-evolution` |
+| L. Cost | `cost-per-unit`, `inference-cost-latency` |
+
+The model-backed concerns (`model-dependency`, `grounding`, `structured-output`,
+`quality-evaluation`, `agent-action-scope` and the rest of the index's AI
+entries) land on the Agents tab and on any element that calls a model.
+
 ## Most often forgotten
 
 No source ranks omissions. This list is inferred from what public design-doc
@@ -195,3 +221,27 @@ Starting points. The prompt and answers override them.
 | H. Security | likely | core | likely | likely |
 | A, E, F, I | core | core | core | core |
 | J, K, L | likely | likely | likely | likely |
+
+## Where each area goes in a workbook
+
+In a workbook the verdicts become boxes and tab content instead of a table. A
+`core` or `likely` area shows up as Summary boxes plus detail on the tabs
+below; a `skip` area gets no boxes but keeps a Summary question (with an
+`assume` line saying why it is out) so the exclusion stays visible and
+answerable. Each element's "question for the learner" becomes a question in
+the tab that carries it.
+
+| Area | Summary | Detail tabs |
+|---|---|---|
+| A. Framing | prompt, scope questions, personas row | `stories` (personas) |
+| B. Product surface | product service boxes | `stories` (stories, platform, views) |
+| C. Control plane and tenancy | back-office group | `stories` (staff and admin personas), `data-model` (settings, tenancy), `backend` |
+| D. Billing and metering | billing boxes | `data-model`, `backend` |
+| E. Data | core stores | `data-model` |
+| F. Interfaces | entry row | `backend` (links), `operations` (webhooks) |
+| G. Async and eventing | event and worker rows | `backend` (queues, streams, jobs), `operations` (events) |
+| H. Security and compliance | constraint boxes | `operations` (audit, regimes, code protection), `stories` (verification), `agents` (guardrails) |
+| I. Reliability and scale | hot-spot boxes | `backend` (scale), `operations` (SLOs, risks, playbooks) |
+| J. Operations | monitoring boxes | `operations` |
+| K. Delivery and rollout | rarely a box | `operations` (CI, pipeline) |
+| L. Cost | rarely a box | `backend` (scale), `agents` (budgets) |

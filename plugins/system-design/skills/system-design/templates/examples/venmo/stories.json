@@ -1,0 +1,5998 @@
+{
+  "host": "pay.example",
+  "personas": [
+    {
+      "id": "sender",
+      "label": "Everyday payer",
+      "as": "an everyday payer",
+      "kind": "customer",
+      "sub": "Pays friends back for dinner, rent and tickets",
+      "summary": "summary:sender",
+      "device": "Phone first; the web for history and statements",
+      "context": "Usually paying back someone standing next to them, or settling up later the same day. Opens the app a few times a week, mostly from a notification.",
+      "goals": [
+        "Pay a friend in under ten seconds without typing bank details",
+        "Know the money arrived and the debt is settled",
+        "Keep amounts private while still seeing what friends are up to"
+      ],
+      "good": "Find the person, type the amount, confirm with a face scan, see it land.",
+      "never": [
+        "Paying the wrong person because two names look alike",
+        "A payment that shows as sent and then quietly fails",
+        "Fees that appear only after confirming"
+      ],
+      "verification": {
+        "kind": "kyc",
+        "summary": "Phone at sign-up; full identity check at the first limit",
+        "when": "Phone and email at sign-up. Legal name, date of birth, address and Social Security number the first time a limit is reached.",
+        "checks": [
+          "Phone number by one-time code",
+          "Email address by link",
+          "Legal name, date of birth, home address and Social Security number, matched against identity data",
+          "Government photo ID and a selfie only when the data match fails"
+        ],
+        "gated": [
+          "Sending more than $299.99 in a rolling week",
+          "Transferring a balance to a bank",
+          "Instant transfer"
+        ],
+        "note": "Whether this is up front or progressive is still open (M3); the limits shown are the progressive default."
+      },
+      "questions": [
+        "P1",
+        "G2",
+        "M3"
+      ]
+    },
+    {
+      "id": "receiver",
+      "label": "Person being paid",
+      "as": "someone who fronted the cost",
+      "kind": "customer",
+      "sub": "Paid the bill and wants everyone else's share",
+      "summary": "summary:receiver",
+      "device": "Phone",
+      "context": "Covered the dinner, the rental or the tickets, and is now chasing several people for their share.",
+      "goals": [
+        "Ask several people for their share at once",
+        "See who has and has not paid without asking again",
+        "Move the money to a bank account, sometimes right away"
+      ],
+      "good": "Requests go out in one step, payments land as they come, cash-out is one tap.",
+      "never": [
+        "Money that is visible but cannot be withdrawn, with no reason given",
+        "Chasing people by text because reminders do not work"
+      ],
+      "verification": {
+        "kind": "kyc",
+        "summary": "Identity check before the first cash-out",
+        "when": "Before the first transfer to a bank, or when money received passes the unverified limit.",
+        "checks": [
+          "Same checks as the everyday payer",
+          "Bank account ownership confirmed through the bank link or small test deposits"
+        ],
+        "gated": [
+          "Transferring a balance to a bank",
+          "Instant transfer to a debit card"
+        ]
+      },
+      "questions": [
+        "P5",
+        "B4"
+      ]
+    },
+    {
+      "id": "guest",
+      "label": "Invited non-user",
+      "as": "someone without an account",
+      "kind": "guest",
+      "sub": "Was sent money by text and has never used the app",
+      "summary": "summary:guest",
+      "device": "Phone browser, from a text message link",
+      "context": "Gets a text saying a friend sent money. Has never heard of the app and is wary of links asking for details.",
+      "goals": [
+        "Trust that the message is real",
+        "Get the money with as little sign-up as possible"
+      ],
+      "good": "The link opens a page that shows the sender and amount, and claiming takes under a minute.",
+      "never": [
+        "Being asked for a bank password by a page they reached from a text",
+        "Losing the money because they did not claim it in time, with no warning"
+      ],
+      "verification": {
+        "kind": "none",
+        "summary": "Becomes a payer-level check when claiming",
+        "when": "Phone code at claim; the full identity check before the claimed money can be cashed out.",
+        "checks": [
+          "Phone number must match the one the money was sent to"
+        ],
+        "gated": [
+          "Everything: the money is held until it is claimed or returned"
+        ]
+      },
+      "questions": [
+        "P2",
+        "U3"
+      ]
+    },
+    {
+      "id": "seller",
+      "label": "Small seller",
+      "as": "a small seller",
+      "kind": "business",
+      "sub": "Takes payments at a stall, a studio or a side business",
+      "summary": "summary:seller",
+      "device": "Phone at the counter; a laptop for payouts and tax forms",
+      "context": "Sells in person and wants customers to pay the way they already pay friends, with fees that are clear and records good enough for tax.",
+      "goals": [
+        "Take payment by showing a code at the counter",
+        "Keep business payments separate from personal ones",
+        "Get payouts and a tax form without a bookkeeper"
+      ],
+      "good": "Customer scans, pays, and the seller sees it within seconds; payouts arrive on a known schedule.",
+      "never": [
+        "Payouts frozen without explanation in the busiest week",
+        "Personal payments counted as business income on the tax form"
+      ],
+      "verification": {
+        "kind": "kyb",
+        "summary": "Business check before accepting business payments",
+        "when": "Before the business profile can accept payments; payouts are held until it passes.",
+        "checks": [
+          "Legal business name, type and address",
+          "Tax id: employer number, or Social Security number for a sole proprietor",
+          "Owners holding 25% or more, and one controlling person, each identity-checked",
+          "Business category, screened against prohibited activities"
+        ],
+        "gated": [
+          "Accepting payments to the business profile",
+          "Payouts to a bank",
+          "Receiving above the yearly tax-reporting threshold without a tax id"
+        ]
+      },
+      "questions": [
+        "S1",
+        "P3"
+      ]
+    },
+    {
+      "id": "support",
+      "label": "Support agent",
+      "as": "a support agent",
+      "kind": "operator",
+      "sub": "Answers customers who are stuck, worried or scammed",
+      "summary": "summary:support",
+      "device": "Managed laptop, two screens",
+      "context": "Handles many conversations an hour. Most are about a payment to the wrong person, a held transfer, or a locked account.",
+      "goals": [
+        "See the customer's account and recent payments in one place",
+        "Explain why something is held without exposing risk rules",
+        "Fix what can be fixed without asking an engineer"
+      ],
+      "good": "Search by phone or payment id, see the timeline, act with one approval.",
+      "never": [
+        "Being able to move customer money alone",
+        "Seeing full card or bank numbers"
+      ],
+      "verification": {
+        "kind": "staff",
+        "summary": "Single sign-on with a hardware key",
+        "when": "Before first console access, then every session.",
+        "checks": [
+          "Company single sign-on with a hardware security key",
+          "Background check before access to customer data",
+          "Role-based access, reviewed every quarter"
+        ],
+        "gated": [
+          "Credits, refunds and unfreezes without a second approver"
+        ]
+      },
+      "questions": [
+        "P4",
+        "US8",
+        "US9"
+      ]
+    },
+    {
+      "id": "compliance",
+      "label": "Risk and compliance analyst",
+      "as": "a compliance analyst",
+      "kind": "operator",
+      "sub": "Reviews flagged activity and files reports",
+      "summary": "summary:analyst",
+      "device": "Managed laptop",
+      "context": "Works a queue of alerts from transaction monitoring and sanctions screening, under regulatory deadlines.",
+      "goals": [
+        "See the whole pattern behind an alert, not one payment",
+        "Hold, freeze or clear with a recorded reason",
+        "File a suspicious-activity report within the deadline"
+      ],
+      "good": "One case page with the alert, the counterparties and the decision, and an audit trail that satisfies an examiner.",
+      "never": [
+        "Tipping off the customer that a report is being filed",
+        "Losing the reasoning behind a decision"
+      ],
+      "verification": {
+        "kind": "staff",
+        "summary": "Named staff only for reports",
+        "when": "Before first console access, then every session.",
+        "checks": [
+          "Company single sign-on with a hardware security key",
+          "Access to suspicious-activity reports limited to named staff"
+        ],
+        "gated": [
+          "Freezing an account without a second reviewer"
+        ]
+      },
+      "questions": [
+        "M5",
+        "M6"
+      ]
+    },
+    {
+      "id": "finops",
+      "label": "Finance and policy operator",
+      "as": "a finance and policy operator",
+      "kind": "operator",
+      "sub": "Owns limits, fees and the daily money checks",
+      "summary": "summary:finops",
+      "device": "Managed laptop",
+      "context": "Changes limits and fees when risk, the bank partner or an experiment asks for it, and answers for every change afterwards.",
+      "goals": [
+        "Change a limit for one tier or region without a release",
+        "Know who approved every change and when"
+      ],
+      "good": "Propose a change, a second person approves it, it takes effect at a set time and shows in the audit log.",
+      "never": [
+        "A limit change that reaches production with no approval"
+      ],
+      "verification": {
+        "kind": "staff",
+        "summary": "Two-person approval on every change",
+        "when": "Before first console access, then every session.",
+        "checks": [
+          "Company single sign-on with a hardware security key"
+        ],
+        "gated": [
+          "Publishing a limit or fee change without a second approver"
+        ]
+      },
+      "questions": [
+        "K1",
+        "K2"
+      ]
+    }
+  ],
+  "areas": [
+    {
+      "id": "area-account",
+      "label": "Account",
+      "icon": "user",
+      "what": "Getting in, staying in, proving who you are, and getting back in after losing a phone.",
+      "stories": [
+        {
+          "id": "st-signup",
+          "title": "Sign up with a phone number",
+          "persona": "sender",
+          "want": "to create an account with just my phone number and a code",
+          "soThat": "I can pay my friend back before the conversation moves on",
+          "priority": "must",
+          "acceptance": [
+            "Sign-up and log-in share one entry point; the number decides which",
+            "No bank or identity details are asked for before the first payment attempt",
+            "A number already tied to an account goes to log-in, never to a second account"
+          ],
+          "views": [
+            "v-welcome",
+            "v-verify-code"
+          ],
+          "needs": [
+            "need-install",
+            "need-integrity"
+          ],
+          "questions": [
+            "US2",
+            "G2"
+          ],
+          "refs": [
+            "summary:identity"
+          ]
+        },
+        {
+          "id": "st-login",
+          "title": "Log in on a new phone",
+          "persona": "sender",
+          "want": "to log in on a new phone and have my account recognise it",
+          "soThat": "I can keep paying people after upgrading",
+          "priority": "must",
+          "acceptance": [
+            "A new device needs a code plus a second factor",
+            "Money movement is limited for 24 hours on a new device",
+            "Every other device gets a security alert"
+          ],
+          "views": [
+            "v-welcome",
+            "v-verify-code"
+          ],
+          "needs": [
+            "need-secure-storage",
+            "need-integrity"
+          ],
+          "questions": [
+            "US2"
+          ]
+        },
+        {
+          "id": "st-verify-contact",
+          "title": "Confirm my email and phone",
+          "persona": "sender",
+          "want": "to confirm my email and phone number",
+          "soThat": "receipts and security alerts reach me",
+          "priority": "must",
+          "acceptance": [
+            "Changing either one needs a code sent to the other",
+            "An unconfirmed email still receives receipts once confirmed, not before"
+          ],
+          "views": [
+            "v-verify-code",
+            "v-settings"
+          ]
+        },
+        {
+          "id": "st-app-lock",
+          "title": "Unlock with face or fingerprint",
+          "persona": "sender",
+          "want": "to open the app and approve payments with my face or fingerprint",
+          "soThat": "someone holding my unlocked phone cannot send my money",
+          "priority": "should",
+          "acceptance": [
+            "App lock is on by default where the device supports it",
+            "Payments above a set amount always ask again",
+            "Falls back to the device passcode, never to an app password"
+          ],
+          "views": [
+            "v-settings",
+            "v-pay-confirm"
+          ],
+          "needs": [
+            "need-biometrics",
+            "need-secure-storage"
+          ]
+        },
+        {
+          "id": "st-recovery",
+          "title": "Get back in after losing my phone",
+          "persona": "sender",
+          "want": "to get back into my account after my phone is lost or my number changes",
+          "soThat": "my balance and history are not lost with the phone",
+          "priority": "must",
+          "acceptance": [
+            "Recovery never relies on the text-message code alone",
+            "Payments and cash-out are paused for a period after recovery",
+            "The old device is signed out everywhere"
+          ],
+          "views": [
+            "v-welcome",
+            "v-verify-code"
+          ],
+          "questions": [
+            "US3"
+          ],
+          "refs": [
+            "summary:identity",
+            "summary:support"
+          ]
+        },
+        {
+          "id": "st-profile",
+          "title": "Manage my profile",
+          "persona": "sender",
+          "want": "to set my name, username and photo",
+          "soThat": "friends can tell they are paying the right person",
+          "priority": "should",
+          "acceptance": [
+            "Usernames are unique and cannot be reused for 90 days after a change",
+            "The legal name used for verification is not shown publicly"
+          ],
+          "views": [
+            "v-settings",
+            "v-profile-other"
+          ]
+        },
+        {
+          "id": "st-kyc",
+          "title": "Verify my identity when I hit a limit",
+          "persona": "sender",
+          "want": "to verify who I am when I reach a limit, without leaving the payment I was making",
+          "soThat": "I can keep sending and cash out larger amounts",
+          "priority": "must",
+          "acceptance": [
+            "The limit, and what verifying unlocks, are shown before any details are asked for",
+            "Most people pass on data alone; ID photo and selfie only when that fails",
+            "The interrupted payment resumes after verification"
+          ],
+          "views": [
+            "v-verify-identity"
+          ],
+          "needs": [
+            "need-camera"
+          ],
+          "questions": [
+            "M3"
+          ],
+          "refs": [
+            "summary:identity",
+            "summary:kyc",
+            "summary:limits"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "area-social",
+      "label": "Social",
+      "icon": "users",
+      "what": "Finding people, the friend graph, the feed and who can see what.",
+      "stories": [
+        {
+          "id": "st-search",
+          "title": "Find a person",
+          "persona": "sender",
+          "want": "to find someone by name, username or phone number",
+          "soThat": "I pay the right person, not someone with the same name",
+          "priority": "must",
+          "acceptance": [
+            "Results show photo, username and mutual friends to tell people apart",
+            "Searching by phone only matches people who allow it"
+          ],
+          "views": [
+            "v-search"
+          ]
+        },
+        {
+          "id": "st-contacts",
+          "title": "Find friends from my contacts",
+          "persona": "sender",
+          "want": "to see which of my contacts are already on the app",
+          "soThat": "I can pay them without asking for their username",
+          "priority": "should",
+          "acceptance": [
+            "The contacts permission is asked for only after I tap to connect",
+            "Declining keeps search working by name and username"
+          ],
+          "views": [
+            "v-search"
+          ],
+          "needs": [
+            "need-contacts"
+          ],
+          "questions": [
+            "G1",
+            "US4"
+          ],
+          "refs": [
+            "summary:growth"
+          ]
+        },
+        {
+          "id": "st-add-friend",
+          "title": "Add a friend",
+          "persona": "sender",
+          "want": "to add someone as a friend",
+          "soThat": "they show up first when I pay and I see their activity",
+          "priority": "should",
+          "acceptance": [
+            "Adding a friend never changes the visibility of past payments"
+          ],
+          "views": [
+            "v-profile-other",
+            "v-search"
+          ],
+          "questions": [
+            "US5"
+          ]
+        },
+        {
+          "id": "st-remove-friend",
+          "title": "Remove or block someone",
+          "persona": "sender",
+          "want": "to remove a friend, or block someone so they cannot find or request from me",
+          "soThat": "I am not pestered by people I no longer want to deal with",
+          "priority": "should",
+          "acceptance": [
+            "The other person is not told",
+            "A blocked person cannot request money from me or see my activity"
+          ],
+          "views": [
+            "v-profile-other"
+          ],
+          "questions": [
+            "US5"
+          ]
+        },
+        {
+          "id": "st-privacy",
+          "title": "Choose who sees my payments",
+          "persona": "sender",
+          "want": "to choose who sees each payment and set a default",
+          "soThat": "what I pay for is not public unless I mean it to be",
+          "priority": "must",
+          "acceptance": [
+            "Amounts are never shown in the feed",
+            "Changing the default never makes past payments more visible",
+            "The choice is visible on the confirm step, not hidden in settings"
+          ],
+          "views": [
+            "v-pay-confirm",
+            "v-settings"
+          ],
+          "questions": [
+            "C6",
+            "S4"
+          ],
+          "refs": [
+            "summary:feed"
+          ]
+        },
+        {
+          "id": "st-feed",
+          "title": "See friends' payments",
+          "persona": "sender",
+          "want": "to see what my friends have been paying each other for",
+          "soThat": "using the app feels social, not like a bank",
+          "priority": "should",
+          "acceptance": [
+            "Opens with the last-seen feed instantly, then refreshes",
+            "Only shows what each payment's visibility allows"
+          ],
+          "views": [
+            "v-home"
+          ],
+          "needs": [
+            "need-offline",
+            "need-background"
+          ],
+          "questions": [
+            "S4"
+          ],
+          "refs": [
+            "summary:feed"
+          ]
+        },
+        {
+          "id": "st-like-comment",
+          "title": "Like and comment on a payment",
+          "persona": "sender",
+          "want": "to like or comment on a friend's payment",
+          "soThat": "the joke in the payment note gets a reaction",
+          "priority": "later",
+          "acceptance": [
+            "Comments follow the visibility of the payment they are on"
+          ],
+          "views": [
+            "v-home",
+            "v-transaction"
+          ],
+          "questions": [
+            "S4"
+          ]
+        },
+        {
+          "id": "st-qr",
+          "title": "Pay someone by scanning their code",
+          "persona": "sender",
+          "want": "to scan a friend's code to pay them in person",
+          "soThat": "I do not have to spell out a username in a loud bar",
+          "priority": "should",
+          "acceptance": [
+            "Scanning opens the pay screen with the person filled in",
+            "Codes can be shown offline; scanning needs a connection to pay"
+          ],
+          "views": [
+            "v-qr"
+          ],
+          "needs": [
+            "need-camera"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "area-money",
+      "label": "Money",
+      "icon": "send",
+      "what": "Paying, requesting, splitting, funding and cashing out: the part that must never be wrong.",
+      "stories": [
+        {
+          "id": "st-pay",
+          "title": "Pay a friend",
+          "persona": "sender",
+          "want": "to pay a friend from my balance or my bank",
+          "soThat": "we are square without cash",
+          "priority": "must",
+          "acceptance": [
+            "A double tap or a retry never sends twice",
+            "The confirm step shows the recipient's photo and username, the amount, the funding source and any fee",
+            "Success is shown only when the payment is committed"
+          ],
+          "views": [
+            "v-pay-amount",
+            "v-pay-confirm"
+          ],
+          "needs": [
+            "need-biometrics",
+            "need-integrity"
+          ],
+          "questions": [
+            "C3",
+            "P5"
+          ],
+          "refs": [
+            "summary:pay",
+            "summary:wallet"
+          ]
+        },
+        {
+          "id": "st-request",
+          "title": "Request money",
+          "persona": "receiver",
+          "want": "to request money from one or more people",
+          "soThat": "I get my share back without awkward reminders",
+          "priority": "must",
+          "acceptance": [
+            "Each person gets a request they can pay or decline",
+            "I can remind, and cancel, an unpaid request"
+          ],
+          "views": [
+            "v-pay-amount",
+            "v-activity"
+          ],
+          "questions": [
+            "S5"
+          ],
+          "refs": [
+            "summary:requests"
+          ]
+        },
+        {
+          "id": "st-respond-request",
+          "title": "Pay or decline a request",
+          "persona": "sender",
+          "want": "to pay or decline a request someone sent me",
+          "soThat": "requests do not pile up",
+          "priority": "must",
+          "acceptance": [
+            "Paying a request uses the same confirm step as paying",
+            "Declining tells the requester without a reason"
+          ],
+          "views": [
+            "v-activity",
+            "v-transaction"
+          ],
+          "needs": [
+            "need-push"
+          ]
+        },
+        {
+          "id": "st-split",
+          "title": "Split a bill",
+          "persona": "receiver",
+          "want": "to split one bill between several people, evenly or by item",
+          "soThat": "I do not do the maths and send five requests by hand",
+          "priority": "should",
+          "acceptance": [
+            "Shows who has paid their share and who has not",
+            "Rounding never leaves the total short"
+          ],
+          "views": [
+            "v-pay-amount"
+          ],
+          "questions": [
+            "S5"
+          ],
+          "refs": [
+            "summary:requests"
+          ]
+        },
+        {
+          "id": "st-pay-nonuser",
+          "title": "Pay someone not on the app",
+          "persona": "sender",
+          "want": "to pay someone by phone number even if they have no account",
+          "soThat": "I do not have to wait for them to sign up",
+          "priority": "should",
+          "acceptance": [
+            "I am told the money waits until they claim it, and for how long",
+            "I can cancel until it is claimed"
+          ],
+          "views": [
+            "v-pay-confirm"
+          ],
+          "questions": [
+            "P2",
+            "G1"
+          ],
+          "refs": [
+            "summary:guest",
+            "summary:growth"
+          ]
+        },
+        {
+          "id": "st-claim",
+          "title": "Claim money from a link",
+          "persona": "guest",
+          "want": "to claim money a friend sent me from the link in a text",
+          "soThat": "I get it without installing anything first",
+          "priority": "should",
+          "acceptance": [
+            "The link opens the app if installed, otherwise a web page",
+            "The page shows who sent it and how much before asking for anything",
+            "Claiming needs a code sent to the number the money was sent to"
+          ],
+          "views": [
+            "v-claim"
+          ],
+          "needs": [
+            "need-deeplinks"
+          ],
+          "questions": [
+            "P2",
+            "U3"
+          ],
+          "refs": [
+            "summary:guest"
+          ]
+        },
+        {
+          "id": "st-cancel",
+          "title": "Cancel a payment",
+          "persona": "sender",
+          "want": "to cancel a payment that has not been claimed",
+          "soThat": "a mistake is not permanent",
+          "priority": "should",
+          "acceptance": [
+            "Only unclaimed payments can be cancelled by the sender",
+            "A claimed payment offers 'Report a problem' instead"
+          ],
+          "views": [
+            "v-transaction"
+          ],
+          "questions": [
+            "C1"
+          ],
+          "refs": [
+            "summary:pay"
+          ]
+        },
+        {
+          "id": "st-funding",
+          "title": "Add a bank or card",
+          "persona": "sender",
+          "want": "to link my bank or add a debit card",
+          "soThat": "I can pay more than my balance",
+          "priority": "must",
+          "acceptance": [
+            "Bank linking signs in through the bank and returns to the app",
+            "Card details go straight to the processor; we never store the number",
+            "Each method shows its fee before it is used"
+          ],
+          "views": [
+            "v-funding"
+          ],
+          "needs": [
+            "need-deeplinks"
+          ],
+          "questions": [
+            "S3"
+          ],
+          "refs": [
+            "summary:rails"
+          ]
+        },
+        {
+          "id": "st-cashout",
+          "title": "Cash out to my bank",
+          "persona": "receiver",
+          "want": "to move my balance to my bank, free in a few days or instantly for a fee",
+          "soThat": "the money I was paid back is usable",
+          "priority": "must",
+          "acceptance": [
+            "Shows the fee and arrival time before confirming",
+            "Explains any hold in plain words, with a date"
+          ],
+          "views": [
+            "v-cashout"
+          ],
+          "questions": [
+            "S3",
+            "G3",
+            "B4"
+          ],
+          "refs": [
+            "summary:rails",
+            "summary:limits"
+          ]
+        },
+        {
+          "id": "st-history",
+          "title": "See my history and statements",
+          "persona": "sender",
+          "want": "to see every payment and download a monthly statement",
+          "soThat": "I can check what I spent and prove a payment was made",
+          "priority": "must",
+          "acceptance": [
+            "History works offline for what was already loaded",
+            "Statements are available for every month the account was open"
+          ],
+          "views": [
+            "v-activity",
+            "v-transaction"
+          ],
+          "needs": [
+            "need-offline"
+          ]
+        },
+        {
+          "id": "st-scheduled",
+          "title": "Schedule a repeating payment",
+          "persona": "sender",
+          "want": "to pay my share of the rent automatically every month",
+          "soThat": "I never forget",
+          "priority": "later",
+          "acceptance": [
+            "Runs on the server; nothing depends on the phone being on",
+            "I am told the day before, and can skip one"
+          ],
+          "views": [
+            "v-pay-amount"
+          ],
+          "questions": [
+            "S5"
+          ],
+          "refs": [
+            "summary:scheduler"
+          ]
+        },
+        {
+          "id": "st-business-pay",
+          "title": "Pay a business",
+          "persona": "sender",
+          "want": "to pay a business profile by scanning its code",
+          "soThat": "I get purchase protection and the seller gets a record",
+          "priority": "should",
+          "acceptance": [
+            "Business payments are labelled as such before confirming",
+            "Purchase protection is explained at the confirm step"
+          ],
+          "views": [
+            "v-qr",
+            "v-pay-confirm"
+          ],
+          "questions": [
+            "S1"
+          ],
+          "refs": [
+            "summary:seller"
+          ]
+        },
+        {
+          "id": "st-tap-pay",
+          "title": "Tap to pay in a shop",
+          "persona": "sender",
+          "want": "to tap my phone to pay in a shop",
+          "soThat": "the app works where cards do",
+          "priority": "later",
+          "acceptance": [
+            "Needs a card programme; out of scope for the first version"
+          ],
+          "views": [
+            "v-qr"
+          ],
+          "needs": [
+            "need-tap"
+          ],
+          "questions": []
+        }
+      ]
+    },
+    {
+      "id": "area-business",
+      "label": "Business",
+      "icon": "store",
+      "what": "A business profile with its own verification, fees and tax records.",
+      "stories": [
+        {
+          "id": "st-biz-profile",
+          "title": "Create a business profile",
+          "persona": "seller",
+          "want": "to add a business profile to my account",
+          "soThat": "customers pay the business and personal payments stay separate",
+          "priority": "should",
+          "acceptance": [
+            "Business verification runs before the profile can accept payments",
+            "Switching between personal and business takes one tap"
+          ],
+          "views": [
+            "v-biz-dashboard"
+          ],
+          "questions": [
+            "P3",
+            "S1"
+          ],
+          "refs": [
+            "summary:seller"
+          ]
+        },
+        {
+          "id": "st-biz-qr",
+          "title": "Show my code at the counter",
+          "persona": "seller",
+          "want": "to show a code customers scan to pay me",
+          "soThat": "I take payment without a card reader",
+          "priority": "should",
+          "acceptance": [
+            "The code can be printed",
+            "Each payment appears on my screen within seconds"
+          ],
+          "views": [
+            "v-qr",
+            "v-biz-dashboard"
+          ],
+          "needs": [
+            "need-push"
+          ]
+        },
+        {
+          "id": "st-biz-payouts",
+          "title": "See payouts, fees and tax forms",
+          "persona": "seller",
+          "want": "to see what I was paid, what fees I paid, and download my tax form",
+          "soThat": "my books and taxes are straightforward",
+          "priority": "should",
+          "acceptance": [
+            "Payout schedule and any hold are shown with dates",
+            "The yearly tax form counts business payments only"
+          ],
+          "views": [
+            "v-biz-dashboard"
+          ],
+          "needs": [
+            "need-desktop"
+          ],
+          "questions": [
+            "M6"
+          ],
+          "refs": [
+            "summary:reporting"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "area-notify",
+      "label": "Notifications",
+      "icon": "bell",
+      "what": "What reaches people outside the app: push, in-app and email.",
+      "stories": [
+        {
+          "id": "st-push-received",
+          "title": "Know when I get paid",
+          "persona": "receiver",
+          "want": "a notification the moment money arrives",
+          "soThat": "I stop checking the app",
+          "priority": "must",
+          "acceptance": [
+            "Push within seconds of the payment committing",
+            "The notification never shows the amount on a locked screen unless I allow it",
+            "An in-app badge for anyone who declined push"
+          ],
+          "views": [
+            "v-home",
+            "v-settings"
+          ],
+          "needs": [
+            "need-push"
+          ],
+          "questions": [
+            "US6"
+          ],
+          "refs": [
+            "summary:notify"
+          ]
+        },
+        {
+          "id": "st-push-request",
+          "title": "Know when someone requests money",
+          "persona": "sender",
+          "want": "to be told when someone requests money from me, and reminded once",
+          "soThat": "I do not leave a friend waiting",
+          "priority": "should",
+          "acceptance": [
+            "At most one reminder per request, at a sensible hour"
+          ],
+          "views": [
+            "v-activity"
+          ],
+          "needs": [
+            "need-push"
+          ]
+        },
+        {
+          "id": "st-email-receipt",
+          "title": "Get a receipt by email",
+          "persona": "sender",
+          "want": "an email receipt for every payment",
+          "soThat": "I have a record outside the app",
+          "priority": "must",
+          "acceptance": [
+            "Receipts cannot be turned off where the rules require them"
+          ],
+          "views": [
+            "v-settings"
+          ],
+          "questions": [
+            "US6"
+          ],
+          "refs": [
+            "summary:notify"
+          ]
+        },
+        {
+          "id": "st-security-alert",
+          "title": "Hear about sign-ins I did not make",
+          "persona": "sender",
+          "want": "an alert whenever my account is used on a new device or my details change",
+          "soThat": "I can act before money leaves",
+          "priority": "must",
+          "acceptance": [
+            "Sent by push and email; cannot be turned off",
+            "Contains a one-tap 'This was not me' that locks the account"
+          ],
+          "views": [
+            "v-settings"
+          ],
+          "needs": [
+            "need-push"
+          ],
+          "questions": [
+            "US6"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "area-settings",
+      "label": "Settings",
+      "icon": "gear",
+      "what": "What a person can change about how the app behaves for them.",
+      "stories": [
+        {
+          "id": "st-notif-prefs",
+          "title": "Choose my notifications",
+          "persona": "sender",
+          "want": "to choose which notifications I get, and where",
+          "soThat": "the app is useful without being noisy",
+          "priority": "should",
+          "acceptance": [
+            "Each event can be set per channel, except the ones that must always be sent"
+          ],
+          "views": [
+            "v-settings"
+          ],
+          "needs": [
+            "need-push"
+          ],
+          "questions": [
+            "K3",
+            "US6"
+          ]
+        },
+        {
+          "id": "st-default-funding",
+          "title": "Set a default funding source",
+          "persona": "sender",
+          "want": "to choose what pays first and whether my balance cashes out automatically",
+          "soThat": "I stop picking the same option every time",
+          "priority": "later",
+          "views": [
+            "v-funding",
+            "v-settings"
+          ],
+          "questions": [
+            "K3"
+          ]
+        },
+        {
+          "id": "st-close",
+          "title": "Close my account",
+          "persona": "sender",
+          "want": "to close my account and take my balance with me",
+          "soThat": "I am not left with money or data I cannot reach",
+          "priority": "should",
+          "acceptance": [
+            "The balance must be cashed out or the closure waits",
+            "Records the law requires are kept; everything else is deleted"
+          ],
+          "views": [
+            "v-settings"
+          ],
+          "questions": [
+            "U3",
+            "U6"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "area-support",
+      "label": "Support",
+      "icon": "help",
+      "what": "Getting help, reporting problems, and the tools the people answering need.",
+      "stories": [
+        {
+          "id": "st-dispute",
+          "title": "Report a payment I did not make",
+          "persona": "sender",
+          "want": "to report a payment I did not make or that went wrong",
+          "soThat": "I can get my money back or stop it happening again",
+          "priority": "must",
+          "acceptance": [
+            "Reachable from the payment itself in two taps",
+            "Locks further sending while the report is open, if I say the account was taken over",
+            "Shows a case number and when I will hear back"
+          ],
+          "views": [
+            "v-transaction"
+          ],
+          "questions": [
+            "C5",
+            "M4"
+          ],
+          "refs": [
+            "summary:disputes"
+          ]
+        },
+        {
+          "id": "st-help",
+          "title": "Get help in the app",
+          "persona": "sender",
+          "want": "to get help from a person without leaving the app",
+          "soThat": "I am not hunting for a phone number when I am worried",
+          "priority": "must",
+          "acceptance": [
+            "Help starts from the screen I am on, with that payment attached",
+            "Support never asks for my password or a code"
+          ],
+          "views": [
+            "v-transaction",
+            "v-settings"
+          ],
+          "questions": [
+            "US8"
+          ],
+          "refs": [
+            "summary:support"
+          ]
+        },
+        {
+          "id": "st-agent-lookup",
+          "title": "Look up a customer and their payments",
+          "persona": "support",
+          "want": "to find a customer by phone, email or payment id and see their recent activity",
+          "soThat": "I can answer without asking them to repeat everything",
+          "priority": "must",
+          "acceptance": [
+            "Every lookup is logged with the agent and the reason",
+            "Card and bank numbers are masked",
+            "Credits and unfreezes need a second approver"
+          ],
+          "views": [
+            "v-admin-user"
+          ],
+          "needs": [
+            "need-desktop"
+          ],
+          "questions": [
+            "P4",
+            "US9"
+          ],
+          "refs": [
+            "summary:console"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "area-admin",
+      "label": "Back office",
+      "icon": "shield",
+      "what": "Risk, compliance and policy work: cases, freezes, limits and fees.",
+      "stories": [
+        {
+          "id": "st-case-review",
+          "title": "Review a flagged pattern",
+          "persona": "compliance",
+          "want": "to review an alert with every related payment and counterparty, and record a decision",
+          "soThat": "real risk is stopped and innocent customers are released quickly",
+          "priority": "must",
+          "acceptance": [
+            "A decision always has a reason and a reviewer",
+            "Filing a suspicious-activity report is a step in the case, not a separate tool",
+            "Nothing in the customer's app reveals a report"
+          ],
+          "views": [
+            "v-admin-case"
+          ],
+          "needs": [
+            "need-desktop"
+          ],
+          "questions": [
+            "M5",
+            "M6"
+          ],
+          "refs": [
+            "summary:monitor",
+            "summary:analyst"
+          ]
+        },
+        {
+          "id": "st-freeze",
+          "title": "Freeze an account",
+          "persona": "compliance",
+          "want": "to freeze an account, with a second reviewer, and say what the customer is told",
+          "soThat": "money cannot leave while an investigation runs",
+          "priority": "must",
+          "acceptance": [
+            "Incoming payments still land; outgoing and cash-out stop",
+            "The customer sees a neutral message and how to contact support"
+          ],
+          "views": [
+            "v-admin-user",
+            "v-admin-case"
+          ],
+          "needs": [
+            "need-desktop"
+          ],
+          "questions": [
+            "M4"
+          ]
+        },
+        {
+          "id": "st-config",
+          "title": "Change a limit or fee",
+          "persona": "finops",
+          "want": "to propose a limit or fee change for a tier or region and have a colleague approve it",
+          "soThat": "policy changes ship without a release and without one person acting alone",
+          "priority": "should",
+          "acceptance": [
+            "Shows the current and proposed values and who is affected",
+            "Takes effect at a scheduled time after approval",
+            "Every change, approval and rollback is in the audit log"
+          ],
+          "views": [
+            "v-admin-config"
+          ],
+          "needs": [
+            "need-desktop"
+          ],
+          "questions": [
+            "K1",
+            "K2"
+          ],
+          "refs": [
+            "summary:policy",
+            "summary:limits"
+          ]
+        }
+      ]
+    }
+  ],
+  "platform": {
+    "id": "platform",
+    "label": "Client platform",
+    "fork": "US1",
+    "summary": "Mobile first: almost every story happens on a phone, standing next to the person being paid. The web serves claiming, history, sellers' payouts and the whole back office. The needs below decide how much of the phone experience an installable web app can carry.",
+    "desktop": "Desktop is the same web app at a wider layout. No desktop shell such as Electron is needed: nothing on this list requires one.",
+    "columns": {
+      "pwa": "Web app (PWA)",
+      "shell": "PWA in a native shell",
+      "rn": "React Native",
+      "native": "Fully native"
+    },
+    "needs": [
+      {
+        "id": "need-push",
+        "label": "Push notifications",
+        "icon": "bell",
+        "permission": "Notifications",
+        "what": "Telling someone the moment money arrives, a request comes in, or their account is used somewhere new.",
+        "support": {
+          "pwa": {
+            "level": "partial",
+            "note": "Works on Android. On iOS only after Add to Home Screen, which most people never do."
+          },
+          "shell": {
+            "level": "yes",
+            "note": "Native push through a plugin."
+          },
+          "rn": {
+            "level": "yes",
+            "note": "Native push through maintained modules."
+          },
+          "native": {
+            "level": "yes",
+            "note": "Platform push services directly."
+          }
+        }
+      },
+      {
+        "id": "need-camera",
+        "label": "Camera",
+        "icon": "camera",
+        "permission": "Camera",
+        "what": "Scanning payment codes, and photographing an ID and a selfie when the data check fails.",
+        "support": {
+          "pwa": {
+            "level": "partial",
+            "note": "Camera works; code scanning needs a bundled decoder on iOS, and identity vendors' web capture rejects more photos than their native kits."
+          },
+          "shell": {
+            "level": "yes",
+            "note": "Camera plugin; an identity vendor kit may need a custom plugin."
+          },
+          "rn": {
+            "level": "yes",
+            "note": "Camera modules, and most identity vendors ship a React Native kit."
+          },
+          "native": {
+            "level": "yes",
+            "note": "Full camera access and every vendor kit."
+          }
+        }
+      },
+      {
+        "id": "need-contacts",
+        "label": "Contact book",
+        "icon": "users",
+        "permission": "Contacts",
+        "what": "Matching the phone's contacts to existing accounts so people can pay friends without asking for a username.",
+        "support": {
+          "pwa": {
+            "level": "no",
+            "note": "Contact Picker exists only in Android Chrome, one contact at a time; nothing on iOS."
+          },
+          "shell": {
+            "level": "yes",
+            "note": "Contacts plugin."
+          },
+          "rn": {
+            "level": "yes",
+            "note": "Contacts module."
+          },
+          "native": {
+            "level": "yes",
+            "note": "Platform contacts framework."
+          }
+        }
+      },
+      {
+        "id": "need-biometrics",
+        "label": "Face or fingerprint",
+        "icon": "face",
+        "permission": "Face ID",
+        "what": "Locking the app and confirming larger payments with the device's biometric check.",
+        "support": {
+          "pwa": {
+            "level": "partial",
+            "note": "Passkeys use the biometric to sign in, but there is no app lock on open and no per-payment prompt without a new passkey ceremony."
+          },
+          "shell": {
+            "level": "yes",
+            "note": "Biometric plugin."
+          },
+          "rn": {
+            "level": "yes",
+            "note": "Local authentication module."
+          },
+          "native": {
+            "level": "yes",
+            "note": "Platform biometric APIs."
+          }
+        }
+      },
+      {
+        "id": "need-secure-storage",
+        "label": "Secure token storage",
+        "icon": "key",
+        "what": "Keeping session and device keys in hardware-backed storage so a stolen file is useless.",
+        "support": {
+          "pwa": {
+            "level": "partial",
+            "note": "No hardware keystore; relies on secure, short-lived, http-only cookies."
+          },
+          "shell": {
+            "level": "yes",
+            "note": "Keychain and keystore plugins."
+          },
+          "rn": {
+            "level": "yes",
+            "note": "Keychain and keystore modules."
+          },
+          "native": {
+            "level": "yes",
+            "note": "Keychain and keystore directly."
+          }
+        }
+      },
+      {
+        "id": "need-integrity",
+        "label": "Device attestation",
+        "icon": "shield",
+        "what": "Proving to the risk engine that requests come from a genuine, untampered copy of the app on a real device.",
+        "support": {
+          "pwa": {
+            "level": "no",
+            "note": "No app attestation in the browser; fraud scoring relies on web signals only."
+          },
+          "shell": {
+            "level": "yes",
+            "note": "Through a native plugin."
+          },
+          "rn": {
+            "level": "yes",
+            "note": "Through a native module."
+          },
+          "native": {
+            "level": "yes",
+            "note": "Platform attestation services directly."
+          }
+        }
+      },
+      {
+        "id": "need-deeplinks",
+        "label": "Links that open the app",
+        "icon": "link",
+        "what": "Claim links in texts, and the return from a bank's sign-in page, landing on the right screen.",
+        "support": {
+          "pwa": {
+            "level": "partial",
+            "note": "Links open in the browser; on iOS they never open an installed web app."
+          },
+          "shell": {
+            "level": "yes",
+            "note": "Universal and app links."
+          },
+          "rn": {
+            "level": "yes",
+            "note": "Universal and app links."
+          },
+          "native": {
+            "level": "yes",
+            "note": "Universal and app links."
+          }
+        }
+      },
+      {
+        "id": "need-background",
+        "label": "Background refresh",
+        "icon": "clock",
+        "what": "Refreshing the feed and balance before the app is opened. Never used to move money: schedules run on the server.",
+        "support": {
+          "pwa": {
+            "level": "no",
+            "note": "No reliable background work, and none at all on iOS."
+          },
+          "shell": {
+            "level": "partial",
+            "note": "Scheduled by the OS, best effort."
+          },
+          "rn": {
+            "level": "partial",
+            "note": "Scheduled by the OS, best effort."
+          },
+          "native": {
+            "level": "partial",
+            "note": "Scheduled by the OS, best effort; slightly more control."
+          }
+        }
+      },
+      {
+        "id": "need-offline",
+        "label": "Works offline",
+        "icon": "offline",
+        "what": "Opening instantly and showing the last-known balance, feed and history with no signal.",
+        "support": {
+          "pwa": {
+            "level": "yes",
+            "note": "A service worker caches the app and recent activity."
+          },
+          "shell": {
+            "level": "yes",
+            "note": "Same web cache inside the shell."
+          },
+          "rn": {
+            "level": "yes",
+            "note": "Local cache."
+          },
+          "native": {
+            "level": "yes",
+            "note": "Local cache."
+          }
+        }
+      },
+      {
+        "id": "need-install",
+        "label": "App store presence",
+        "icon": "download",
+        "what": "Being found where people look for a payments app, with an icon on the home screen.",
+        "support": {
+          "pwa": {
+            "level": "partial",
+            "note": "Installable from the browser; no App Store listing, and the Play Store only through a wrapper."
+          },
+          "shell": {
+            "level": "yes",
+            "note": "Listed in both stores."
+          },
+          "rn": {
+            "level": "yes",
+            "note": "Listed in both stores."
+          },
+          "native": {
+            "level": "yes",
+            "note": "Listed in both stores."
+          }
+        }
+      },
+      {
+        "id": "need-tap",
+        "label": "Tap to pay",
+        "icon": "tap",
+        "permission": "NFC",
+        "what": "Paying at a shop terminal by tapping the phone. Later; needs a card programme first.",
+        "support": {
+          "pwa": {
+            "level": "no",
+            "note": "Web NFC is Android Chrome only and cannot act as a card."
+          },
+          "shell": {
+            "level": "partial",
+            "note": "A custom native plugin plus wallet approval from each platform."
+          },
+          "rn": {
+            "level": "partial",
+            "note": "Native modules plus wallet approval from each platform."
+          },
+          "native": {
+            "level": "yes",
+            "note": "Wallet and NFC APIs, subject to platform approval."
+          }
+        }
+      },
+      {
+        "id": "need-desktop",
+        "label": "Large-screen work",
+        "icon": "monitor",
+        "what": "Tables, side-by-side panels and keyboard use for sellers' payouts and the back office.",
+        "support": {
+          "pwa": {
+            "level": "yes",
+            "note": "The web app at desktop width."
+          },
+          "shell": {
+            "level": "yes",
+            "note": "The web app at desktop width."
+          },
+          "rn": {
+            "level": "yes",
+            "note": "A separate React web app sharing domain code."
+          },
+          "native": {
+            "level": "yes",
+            "note": "A separate web app; nothing shared with the phone apps."
+          }
+        }
+      }
+    ]
+  },
+  "flows": [
+    {
+      "id": "flow-onboarding",
+      "label": "Onboarding",
+      "what": "From a phone number to a usable account, with identity checked only when it is needed."
+    },
+    {
+      "id": "flow-home",
+      "label": "Home and activity",
+      "what": "The feed, the balance, and everything that has happened."
+    },
+    {
+      "id": "flow-pay",
+      "label": "Pay and request",
+      "what": "The core loop, including paying in person and the claim page for people without an account."
+    },
+    {
+      "id": "flow-social",
+      "label": "People",
+      "what": "Finding people and managing the friend graph."
+    },
+    {
+      "id": "flow-wallet",
+      "label": "Wallet",
+      "what": "Funding sources and getting money out."
+    },
+    {
+      "id": "flow-settings",
+      "label": "Settings",
+      "what": "Privacy, notifications and security in one place."
+    },
+    {
+      "id": "flow-business",
+      "label": "Business",
+      "what": "The seller's side of the counter."
+    },
+    {
+      "id": "flow-backoffice",
+      "label": "Back office",
+      "what": "The console for support, compliance and finance. Desktop first; phones get a read-only view."
+    }
+  ],
+  "views": [
+    {
+      "id": "v-welcome",
+      "flow": "flow-onboarding",
+      "label": "Welcome and phone entry",
+      "path": "/",
+      "what": "One entry point for sign-up and log-in. The phone number decides which path follows.",
+      "needs": [
+        "need-install"
+      ],
+      "mobile": [
+        {
+          "t": "spacer",
+          "size": "m"
+        },
+        {
+          "t": "media",
+          "label": "Product illustration",
+          "ratio": "wide"
+        },
+        {
+          "t": "heading",
+          "text": "Pay and get paid by friends",
+          "size": "xl",
+          "align": "center"
+        },
+        {
+          "t": "text",
+          "text": "Split bills, pay back, request money. Free from your bank or balance.",
+          "align": "center"
+        },
+        {
+          "t": "spacer",
+          "size": "fill"
+        },
+        {
+          "t": "input",
+          "label": "Mobile number",
+          "placeholder": "(555) 000-0000",
+          "icon": "phone"
+        },
+        {
+          "t": "button",
+          "label": "Continue",
+          "variant": "primary",
+          "full": true,
+          "note": "The number decides sign-up or log-in; no separate buttons."
+        },
+        {
+          "t": "link",
+          "text": "Use email instead",
+          "align": "center"
+        },
+        {
+          "t": "text",
+          "text": "By continuing you agree to the user agreement and privacy notice.",
+          "size": "s",
+          "muted": true,
+          "align": "center"
+        }
+      ],
+      "desktop": [
+        {
+          "t": "topnav",
+          "brand": "Pay",
+          "items": [
+            "Personal",
+            "Business",
+            "Help"
+          ],
+          "active": 0
+        },
+        {
+          "t": "columns",
+          "cols": [
+            {
+              "span": 1,
+              "children": [
+                {
+                  "t": "spacer",
+                  "size": "l"
+                },
+                {
+                  "t": "heading",
+                  "text": "Pay and get paid by friends",
+                  "size": "xl",
+                  "sub": "Split bills, pay back, request money."
+                },
+                {
+                  "t": "text",
+                  "lines": 2
+                },
+                {
+                  "t": "input",
+                  "label": "Mobile number",
+                  "placeholder": "(555) 000-0000",
+                  "icon": "phone"
+                },
+                {
+                  "t": "buttons",
+                  "justify": "start",
+                  "items": [
+                    {
+                      "label": "Continue",
+                      "variant": "primary"
+                    },
+                    {
+                      "label": "Use email instead",
+                      "variant": "ghost"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "span": 1,
+              "children": [
+                {
+                  "t": "media",
+                  "label": "Product illustration",
+                  "ratio": "wide"
+                },
+                {
+                  "t": "card",
+                  "title": "Get the app",
+                  "children": [
+                    {
+                      "t": "row",
+                      "children": [
+                        {
+                          "t": "qr",
+                          "size": "s",
+                          "align": "start"
+                        },
+                        {
+                          "t": "text",
+                          "text": "Scan to install on your phone. Most payments happen there.",
+                          "note": "Store presence matters for trust (need-install)."
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v-verify-code",
+      "flow": "flow-onboarding",
+      "label": "Enter the code",
+      "path": "/verify",
+      "what": "Six-digit code sent by text, used at sign-up, on a new device and during recovery.",
+      "mobile": [
+        {
+          "t": "appbar",
+          "left": "back"
+        },
+        {
+          "t": "heading",
+          "text": "Enter the code we texted",
+          "size": "l",
+          "sub": "Sent to (555) 010-2233"
+        },
+        {
+          "t": "code",
+          "length": 6,
+          "filled": 3,
+          "note": "Fills automatically from the text where the platform allows."
+        },
+        {
+          "t": "link",
+          "text": "Resend in 0:24"
+        },
+        {
+          "t": "spacer",
+          "size": "fill"
+        },
+        {
+          "t": "keypad"
+        }
+      ],
+      "desktop": [
+        {
+          "t": "topnav",
+          "brand": "Pay"
+        },
+        {
+          "t": "columns",
+          "cols": [
+            {
+              "span": 1,
+              "children": []
+            },
+            {
+              "span": 2,
+              "children": [
+                {
+                  "t": "spacer",
+                  "size": "l"
+                },
+                {
+                  "t": "card",
+                  "children": [
+                    {
+                      "t": "heading",
+                      "text": "Enter the code we texted",
+                      "size": "l",
+                      "sub": "Sent to (555) 010-2233"
+                    },
+                    {
+                      "t": "code",
+                      "length": 6,
+                      "filled": 3
+                    },
+                    {
+                      "t": "row",
+                      "justify": "between",
+                      "children": [
+                        {
+                          "t": "link",
+                          "text": "Resend in 0:24"
+                        },
+                        {
+                          "t": "button",
+                          "label": "Verify",
+                          "variant": "primary"
+                        }
+                      ]
+                    },
+                    {
+                      "t": "banner",
+                      "text": "New device: sending is limited for 24 hours after you sign in here.",
+                      "tone": "info",
+                      "note": "Step-up after a new device or recovery (US3)."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "span": 1,
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v-verify-identity",
+      "flow": "flow-onboarding",
+      "label": "Verify identity",
+      "path": "/verify/identity",
+      "what": "The identity check, asked for when a limit is reached rather than at sign-up.",
+      "needs": [
+        "need-camera"
+      ],
+      "questions": [
+        "M3"
+      ],
+      "mobile": [
+        {
+          "t": "appbar",
+          "left": "close",
+          "title": "Verify your identity"
+        },
+        {
+          "t": "steps",
+          "count": 3,
+          "active": 1,
+          "label": "Step 1 of 3: your details"
+        },
+        {
+          "t": "banner",
+          "text": "You can send up to $299.99 a week until you verify.",
+          "tone": "info",
+          "note": "Shown only when a limit is hit: progressive verification (M3)."
+        },
+        {
+          "t": "input",
+          "label": "Legal name",
+          "value": "Maya Rao"
+        },
+        {
+          "t": "input",
+          "label": "Date of birth",
+          "placeholder": "MM / DD / YYYY"
+        },
+        {
+          "t": "input",
+          "label": "Social Security number",
+          "value": "•••-••-1234",
+          "trailing": "icon:lock"
+        },
+        {
+          "t": "spacer",
+          "size": "fill"
+        },
+        {
+          "t": "button",
+          "label": "Continue",
+          "variant": "primary",
+          "full": true
+        }
+      ],
+      "desktop": [
+        {
+          "t": "topnav",
+          "brand": "Pay",
+          "search": "Search people",
+          "actions": [
+            "bell"
+          ],
+          "avatar": "MR"
+        },
+        {
+          "t": "sidebar",
+          "items": [
+            {
+              "label": "Home",
+              "icon": "home"
+            },
+            {
+              "label": "Pay or request",
+              "icon": "send"
+            },
+            {
+              "label": "Activity",
+              "icon": "list"
+            },
+            {
+              "label": "Wallet",
+              "icon": "wallet"
+            },
+            {
+              "label": "Friends",
+              "icon": "users"
+            },
+            {
+              "label": "Settings",
+              "icon": "gear"
+            }
+          ],
+          "active": 5
+        },
+        {
+          "t": "heading",
+          "text": "Verify your identity",
+          "size": "l",
+          "sub": "Takes about two minutes. Most people never need a photo."
+        },
+        {
+          "t": "columns",
+          "cols": [
+            {
+              "span": 2,
+              "children": [
+                {
+                  "t": "steps",
+                  "count": 3,
+                  "active": 1
+                },
+                {
+                  "t": "row",
+                  "children": [
+                    {
+                      "t": "input",
+                      "label": "Legal name",
+                      "value": "Maya Rao"
+                    },
+                    {
+                      "t": "input",
+                      "label": "Date of birth",
+                      "placeholder": "MM / DD / YYYY"
+                    }
+                  ]
+                },
+                {
+                  "t": "input",
+                  "label": "Home address",
+                  "placeholder": "Street, city, state, ZIP"
+                },
+                {
+                  "t": "input",
+                  "label": "Social Security number",
+                  "value": "•••-••-1234",
+                  "trailing": "icon:lock"
+                },
+                {
+                  "t": "card",
+                  "dashed": true,
+                  "title": "Only if we cannot match you",
+                  "children": [
+                    {
+                      "t": "media",
+                      "label": "Photo ID and selfie",
+                      "ratio": "strip",
+                      "icon": "camera",
+                      "note": "Web capture rejects more photos than a native kit (need-camera)."
+                    }
+                  ]
+                },
+                {
+                  "t": "buttons",
+                  "justify": "start",
+                  "items": [
+                    {
+                      "label": "Continue",
+                      "variant": "primary"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "span": 1,
+              "children": [
+                {
+                  "t": "card",
+                  "muted": true,
+                  "title": "Verifying unlocks",
+                  "children": [
+                    {
+                      "t": "list",
+                      "items": [
+                        {
+                          "title": "Send over $299.99 a week",
+                          "icon": "send",
+                          "trailing": "check-on"
+                        },
+                        {
+                          "title": "Transfer to your bank",
+                          "icon": "bank",
+                          "trailing": "check-on"
+                        },
+                        {
+                          "title": "Instant transfer",
+                          "icon": "clock",
+                          "trailing": "check-on"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v-home",
+      "flow": "flow-home",
+      "label": "Home feed",
+      "path": "/home",
+      "what": "Balance, waiting requests and the friends feed. The first screen after every notification.",
+      "needs": [
+        "need-push",
+        "need-offline"
+      ],
+      "mobile": [
+        {
+          "t": "appbar",
+          "left": "avatar",
+          "initials": "MR",
+          "title": "Pay",
+          "actions": [
+            "search",
+            "bell"
+          ]
+        },
+        {
+          "t": "card",
+          "children": [
+            {
+              "t": "row",
+              "justify": "between",
+              "children": [
+                {
+                  "t": "amount",
+                  "value": "$128.40",
+                  "sub": "Pay balance",
+                  "size": "m",
+                  "align": "start"
+                },
+                {
+                  "t": "button",
+                  "label": "Transfer",
+                  "size": "s"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "t": "banner",
+          "text": "Turn on notifications to know when you get paid.",
+          "action": "Turn on",
+          "note": "Ask for push after the first payment, never at sign-up."
+        },
+        {
+          "t": "segmented",
+          "items": [
+            "Friends",
+            "You"
+          ],
+          "active": 0
+        },
+        {
+          "t": "list",
+          "items": [
+            {
+              "avatar": "AL",
+              "title": "Ana paid Ben",
+              "body": "Tacos on Friday",
+              "meta": "2h",
+              "trailing": "icon:heart"
+            },
+            {
+              "avatar": "JK",
+              "title": "Jo paid Sam",
+              "body": "Gas money for the trip",
+              "meta": "5h",
+              "trailing": "icon:heart"
+            },
+            {
+              "avatar": "BK",
+              "title": "Ben paid you",
+              "body": "Pizza night",
+              "meta": "1d",
+              "trailing": "icon:heart"
+            },
+            {
+              "avatar": "PS",
+              "title": "Priya paid Leo",
+              "body": "Concert tickets",
+              "meta": "2d",
+              "trailing": "icon:heart"
+            }
+          ]
+        },
+        {
+          "t": "tabbar",
+          "items": [
+            {
+              "label": "Home",
+              "icon": "home"
+            },
+            {
+              "label": "Friends",
+              "icon": "users"
+            },
+            {
+              "label": "Pay",
+              "icon": "send"
+            },
+            {
+              "label": "Activity",
+              "icon": "list"
+            },
+            {
+              "label": "Me",
+              "icon": "user"
+            }
+          ],
+          "active": 0
+        }
+      ],
+      "desktop": [
+        {
+          "t": "topnav",
+          "brand": "Pay",
+          "search": "Search people",
+          "actions": [
+            "bell"
+          ],
+          "avatar": "MR"
+        },
+        {
+          "t": "sidebar",
+          "items": [
+            {
+              "label": "Home",
+              "icon": "home"
+            },
+            {
+              "label": "Pay or request",
+              "icon": "send"
+            },
+            {
+              "label": "Activity",
+              "icon": "list"
+            },
+            {
+              "label": "Wallet",
+              "icon": "wallet"
+            },
+            {
+              "label": "Friends",
+              "icon": "users"
+            },
+            {
+              "label": "Settings",
+              "icon": "gear"
+            }
+          ],
+          "active": 0
+        },
+        {
+          "t": "columns",
+          "cols": [
+            {
+              "span": 2,
+              "children": [
+                {
+                  "t": "row",
+                  "justify": "between",
+                  "children": [
+                    {
+                      "t": "heading",
+                      "text": "Feed",
+                      "size": "l"
+                    },
+                    {
+                      "t": "segmented",
+                      "items": [
+                        "Friends",
+                        "You"
+                      ],
+                      "active": 0
+                    }
+                  ]
+                },
+                {
+                  "t": "list",
+                  "items": [
+                    {
+                      "avatar": "AL",
+                      "title": "Ana paid Ben",
+                      "body": "Tacos on Friday",
+                      "meta": "2h",
+                      "trailing": "icon:comment"
+                    },
+                    {
+                      "avatar": "JK",
+                      "title": "Jo paid Sam",
+                      "body": "Gas money for the trip",
+                      "meta": "5h",
+                      "trailing": "icon:comment"
+                    },
+                    {
+                      "avatar": "BK",
+                      "title": "Ben paid you",
+                      "body": "Pizza night",
+                      "meta": "1d",
+                      "trailing": "icon:comment"
+                    },
+                    {
+                      "avatar": "PS",
+                      "title": "Priya paid Leo",
+                      "body": "Concert tickets",
+                      "meta": "2d",
+                      "trailing": "icon:comment"
+                    },
+                    {
+                      "avatar": "TM",
+                      "title": "Tom paid Ana",
+                      "body": "Groceries",
+                      "meta": "3d",
+                      "trailing": "icon:comment"
+                    },
+                    {
+                      "avatar": "LW",
+                      "title": "Leo paid you",
+                      "body": "Half the cab",
+                      "meta": "4d",
+                      "trailing": "icon:comment"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "span": 1,
+              "children": [
+                {
+                  "t": "card",
+                  "children": [
+                    {
+                      "t": "amount",
+                      "value": "$128.40",
+                      "sub": "Pay balance",
+                      "size": "m",
+                      "align": "start"
+                    },
+                    {
+                      "t": "buttons",
+                      "items": [
+                        {
+                          "label": "Transfer"
+                        },
+                        {
+                          "label": "Add money"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "t": "card",
+                  "title": "Waiting on you",
+                  "meta": "2",
+                  "children": [
+                    {
+                      "t": "list",
+                      "items": [
+                        {
+                          "avatar": "BK",
+                          "title": "Ben requested $18.00",
+                          "sub": "Concert",
+                          "trailing": "Pay"
+                        },
+                        {
+                          "avatar": "PS",
+                          "title": "Priya requested $9.50",
+                          "sub": "Coffee",
+                          "trailing": "Pay"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v-activity",
+      "flow": "flow-home",
+      "label": "Activity",
+      "path": "/activity",
+      "what": "Every payment and request, with the ones waiting on you first.",
+      "needs": [
+        "need-offline"
+      ],
+      "mobile": [
+        {
+          "t": "appbar",
+          "title": "Activity",
+          "actions": [
+            "filter"
+          ]
+        },
+        {
+          "t": "segmented",
+          "items": [
+            "All",
+            "Requests",
+            "Pending"
+          ],
+          "active": 0
+        },
+        {
+          "t": "list",
+          "title": "Waiting on you",
+          "items": [
+            {
+              "avatar": "BK",
+              "title": "Ben requested $18.00",
+              "sub": "Concert tickets",
+              "trailing": "Pay",
+              "note": "Pay and decline right here; paying opens the confirm step."
+            },
+            {
+              "avatar": "PS",
+              "title": "Priya requested $9.50",
+              "sub": "Coffee",
+              "trailing": "Pay"
+            }
+          ]
+        },
+        {
+          "t": "list",
+          "title": "This month",
+          "items": [
+            {
+              "avatar": "BK",
+              "title": "Ben Kim",
+              "sub": "Pizza night",
+              "trailing": "-$24.00"
+            },
+            {
+              "avatar": "LW",
+              "title": "Leo Wu",
+              "sub": "Half the cab",
+              "trailing": "+$16.00"
+            },
+            {
+              "icon": "bank",
+              "title": "Transfer to Checking",
+              "sub": "Arrives Mar 6",
+              "trailing": "-$60.00"
+            },
+            {
+              "avatar": "AL",
+              "title": "Ana Lee",
+              "sub": "Groceries",
+              "trailing": "+$31.20"
+            }
+          ]
+        },
+        {
+          "t": "tabbar",
+          "items": [
+            {
+              "label": "Home",
+              "icon": "home"
+            },
+            {
+              "label": "Friends",
+              "icon": "users"
+            },
+            {
+              "label": "Pay",
+              "icon": "send"
+            },
+            {
+              "label": "Activity",
+              "icon": "list"
+            },
+            {
+              "label": "Me",
+              "icon": "user"
+            }
+          ],
+          "active": 3
+        }
+      ],
+      "desktop": [
+        {
+          "t": "topnav",
+          "brand": "Pay",
+          "search": "Search people",
+          "actions": [
+            "bell"
+          ],
+          "avatar": "MR"
+        },
+        {
+          "t": "sidebar",
+          "items": [
+            {
+              "label": "Home",
+              "icon": "home"
+            },
+            {
+              "label": "Pay or request",
+              "icon": "send"
+            },
+            {
+              "label": "Activity",
+              "icon": "list"
+            },
+            {
+              "label": "Wallet",
+              "icon": "wallet"
+            },
+            {
+              "label": "Friends",
+              "icon": "users"
+            },
+            {
+              "label": "Settings",
+              "icon": "gear"
+            }
+          ],
+          "active": 2
+        },
+        {
+          "t": "row",
+          "justify": "between",
+          "children": [
+            {
+              "t": "heading",
+              "text": "Activity",
+              "size": "l"
+            },
+            {
+              "t": "buttons",
+              "justify": "end",
+              "items": [
+                {
+                  "label": "Download statement",
+                  "icon": "download"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "t": "row",
+          "children": [
+            {
+              "t": "segmented",
+              "items": [
+                "All",
+                "Requests",
+                "Pending",
+                "Transfers"
+              ],
+              "active": 0
+            },
+            {
+              "t": "input",
+              "placeholder": "Search notes and people",
+              "icon": "search"
+            }
+          ]
+        },
+        {
+          "t": "table",
+          "columns": [
+            "Date",
+            "With",
+            "Note",
+            "Status",
+            "Amount"
+          ],
+          "rows": [
+            [
+              "Mar 4",
+              "Ben Kim",
+              "Concert tickets",
+              "Requested from you",
+              "$18.00"
+            ],
+            [
+              "Mar 3",
+              "Ben Kim",
+              "Pizza night",
+              "Completed",
+              "-$24.00"
+            ],
+            [
+              "Mar 2",
+              "Leo Wu",
+              "Half the cab",
+              "Completed",
+              "+$16.00"
+            ],
+            [
+              "Mar 2",
+              "Checking ••6789",
+              "Transfer",
+              "Arrives Mar 6",
+              "-$60.00"
+            ],
+            [
+              "Feb 28",
+              "Ana Lee",
+              "Groceries",
+              "Completed",
+              "+$31.20"
+            ],
+            [
+              "Feb 26",
+              "Sam Ortiz",
+              "Gas",
+              "Waiting for claim",
+              "-$40.00"
+            ],
+            [
+              "Feb 25",
+              "Priya Shah",
+              "Coffee",
+              "Declined",
+              "$9.50"
+            ]
+          ],
+          "highlight": 0
+        }
+      ]
+    },
+    {
+      "id": "v-transaction",
+      "flow": "flow-home",
+      "label": "Payment detail",
+      "path": "/activity/p/8f2c",
+      "what": "One payment: its status over time, how it was paid, who can see it, and what can still be done.",
+      "mobile": [
+        {
+          "t": "appbar",
+          "left": "back",
+          "title": "Payment",
+          "actions": [
+            "more"
+          ]
+        },
+        {
+          "t": "avatar",
+          "label": "BK",
+          "size": "l"
+        },
+        {
+          "t": "heading",
+          "text": "You paid Ben Kim",
+          "size": "m",
+          "align": "center",
+          "sub": "@ben-kim · Pizza night"
+        },
+        {
+          "t": "amount",
+          "value": "$24.00",
+          "size": "l"
+        },
+        {
+          "t": "timeline",
+          "items": [
+            {
+              "title": "Sent",
+              "meta": "Mar 3, 9:41 PM"
+            },
+            {
+              "title": "Waiting for Ben to claim",
+              "meta": "Returns to you after 14 days",
+              "done": false
+            }
+          ]
+        },
+        {
+          "t": "list",
+          "inset": true,
+          "items": [
+            {
+              "icon": "bank",
+              "title": "Paid from Checking ••6789",
+              "trailing": "chevron"
+            },
+            {
+              "icon": "users",
+              "title": "Visible to friends",
+              "trailing": "chevron"
+            }
+          ]
+        },
+        {
+          "t": "buttons",
+          "items": [
+            {
+              "label": "Cancel payment",
+              "note": "Only while unclaimed (C1)."
+            },
+            {
+              "label": "Report a problem",
+              "variant": "ghost"
+            }
+          ]
+        }
+      ],
+      "desktop": [
+        {
+          "t": "topnav",
+          "brand": "Pay",
+          "search": "Search people",
+          "actions": [
+            "bell"
+          ],
+          "avatar": "MR"
+        },
+        {
+          "t": "sidebar",
+          "items": [
+            {
+              "label": "Home",
+              "icon": "home"
+            },
+            {
+              "label": "Pay or request",
+              "icon": "send"
+            },
+            {
+              "label": "Activity",
+              "icon": "list"
+            },
+            {
+              "label": "Wallet",
+              "icon": "wallet"
+            },
+            {
+              "label": "Friends",
+              "icon": "users"
+            },
+            {
+              "label": "Settings",
+              "icon": "gear"
+            }
+          ],
+          "active": 2
+        },
+        {
+          "t": "link",
+          "text": "Back to activity"
+        },
+        {
+          "t": "columns",
+          "cols": [
+            {
+              "span": 2,
+              "children": [
+                {
+                  "t": "card",
+                  "children": [
+                    {
+                      "t": "row",
+                      "children": [
+                        {
+                          "t": "avatar",
+                          "label": "BK",
+                          "size": "m",
+                          "align": "start"
+                        },
+                        {
+                          "t": "heading",
+                          "text": "You paid Ben Kim",
+                          "size": "m",
+                          "sub": "@ben-kim · Pizza night"
+                        },
+                        {
+                          "t": "amount",
+                          "value": "$24.00",
+                          "size": "m",
+                          "align": "end"
+                        }
+                      ]
+                    },
+                    {
+                      "t": "divider"
+                    },
+                    {
+                      "t": "timeline",
+                      "items": [
+                        {
+                          "title": "Sent",
+                          "meta": "Mar 3, 9:41 PM"
+                        },
+                        {
+                          "title": "Waiting for Ben to claim",
+                          "meta": "Returns to you after 14 days",
+                          "done": false
+                        },
+                        {
+                          "title": "Completed",
+                          "done": false
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "t": "card",
+                  "title": "Comments",
+                  "children": [
+                    {
+                      "t": "list",
+                      "items": [
+                        {
+                          "avatar": "BK",
+                          "title": "Ben Kim",
+                          "body": "Thanks, next round is mine"
+                        }
+                      ]
+                    },
+                    {
+                      "t": "input",
+                      "placeholder": "Add a comment"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "span": 1,
+              "children": [
+                {
+                  "t": "card",
+                  "title": "Details",
+                  "children": [
+                    {
+                      "t": "list",
+                      "items": [
+                        {
+                          "title": "Paid from",
+                          "sub": "Checking ••6789"
+                        },
+                        {
+                          "title": "Visibility",
+                          "sub": "Friends",
+                          "trailing": "chevron"
+                        },
+                        {
+                          "title": "Reference",
+                          "sub": "P-8F2C-41A9"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "t": "buttons",
+                  "stack": true,
+                  "items": [
+                    {
+                      "label": "Cancel payment"
+                    },
+                    {
+                      "label": "Report a problem",
+                      "variant": "ghost",
+                      "note": "Opens a case with this payment attached (C5)."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v-pay-amount",
+      "flow": "flow-pay",
+      "label": "Amount and recipient",
+      "path": "/pay",
+      "what": "The keypad on phones; one form on desktop. Pay, request and split share it.",
+      "mobile": [
+        {
+          "t": "appbar",
+          "left": "close",
+          "title": "Pay or request"
+        },
+        {
+          "t": "segmented",
+          "items": [
+            "Pay",
+            "Request",
+            "Split"
+          ],
+          "active": 0,
+          "note": "Split may be a shared bill or several requests (S5)."
+        },
+        {
+          "t": "chips",
+          "items": [
+            "Ben Kim",
+            "+ Add"
+          ],
+          "active": [
+            0
+          ]
+        },
+        {
+          "t": "amount",
+          "value": "$24",
+          "size": "xl",
+          "sub": "Balance $128.40"
+        },
+        {
+          "t": "spacer",
+          "size": "fill"
+        },
+        {
+          "t": "keypad"
+        },
+        {
+          "t": "buttons",
+          "items": [
+            {
+              "label": "Request"
+            },
+            {
+              "label": "Pay",
+              "variant": "primary"
+            }
+          ]
+        }
+      ],
+      "desktop": [
+        {
+          "t": "topnav",
+          "brand": "Pay",
+          "search": "Search people",
+          "actions": [
+            "bell"
+          ],
+          "avatar": "MR"
+        },
+        {
+          "t": "sidebar",
+          "items": [
+            {
+              "label": "Home",
+              "icon": "home"
+            },
+            {
+              "label": "Pay or request",
+              "icon": "send"
+            },
+            {
+              "label": "Activity",
+              "icon": "list"
+            },
+            {
+              "label": "Wallet",
+              "icon": "wallet"
+            },
+            {
+              "label": "Friends",
+              "icon": "users"
+            },
+            {
+              "label": "Settings",
+              "icon": "gear"
+            }
+          ],
+          "active": 1
+        },
+        {
+          "t": "heading",
+          "text": "Pay or request",
+          "size": "l"
+        },
+        {
+          "t": "columns",
+          "cols": [
+            {
+              "span": 3,
+              "children": [
+                {
+                  "t": "segmented",
+                  "items": [
+                    "Pay",
+                    "Request",
+                    "Split"
+                  ],
+                  "active": 0
+                },
+                {
+                  "t": "input",
+                  "label": "To",
+                  "value": "Ben Kim (@ben-kim)",
+                  "icon": "search"
+                },
+                {
+                  "t": "row",
+                  "children": [
+                    {
+                      "t": "input",
+                      "label": "Amount",
+                      "value": "$24.00"
+                    },
+                    {
+                      "t": "select",
+                      "label": "Repeat",
+                      "value": "Just once",
+                      "note": "Repeating payments run on the server (S5)."
+                    }
+                  ]
+                },
+                {
+                  "t": "input",
+                  "label": "What's it for?",
+                  "placeholder": "Add a note"
+                },
+                {
+                  "t": "buttons",
+                  "justify": "start",
+                  "items": [
+                    {
+                      "label": "Request"
+                    },
+                    {
+                      "label": "Pay",
+                      "variant": "primary"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "span": 2,
+              "children": [
+                {
+                  "t": "card",
+                  "title": "Recent",
+                  "children": [
+                    {
+                      "t": "list",
+                      "items": [
+                        {
+                          "avatar": "BK",
+                          "title": "Ben Kim",
+                          "sub": "@ben-kim"
+                        },
+                        {
+                          "avatar": "AL",
+                          "title": "Ana Lee",
+                          "sub": "@ana-lee"
+                        },
+                        {
+                          "avatar": "LW",
+                          "title": "Leo Wu",
+                          "sub": "@leowu"
+                        },
+                        {
+                          "avatar": "PS",
+                          "title": "Priya Shah",
+                          "sub": "@priya"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v-pay-confirm",
+      "flow": "flow-pay",
+      "label": "Confirm payment",
+      "path": "/pay/confirm",
+      "what": "The last check before money moves: who, how much, from where, and who can see it.",
+      "needs": [
+        "need-biometrics"
+      ],
+      "mobile": [
+        {
+          "t": "appbar",
+          "left": "back",
+          "title": "Pay $24.00"
+        },
+        {
+          "t": "list",
+          "items": [
+            {
+              "avatar": "BK",
+              "title": "Ben Kim",
+              "sub": "@ben-kim · 12 mutual friends",
+              "trailing": "chevron",
+              "note": "Photo, username and mutual friends to avoid paying a look-alike."
+            },
+            {
+              "icon": "wallet",
+              "title": "Pay with balance, then Checking",
+              "sub": "No fee",
+              "trailing": "chevron"
+            },
+            {
+              "icon": "users",
+              "title": "Friends can see this",
+              "trailing": "chevron"
+            }
+          ]
+        },
+        {
+          "t": "input",
+          "label": "Note",
+          "value": "Pizza night"
+        },
+        {
+          "t": "spacer",
+          "size": "fill"
+        },
+        {
+          "t": "button",
+          "label": "Pay $24.00",
+          "variant": "primary",
+          "full": true,
+          "icon": "face"
+        },
+        {
+          "t": "sheet",
+          "title": "Who can see this payment?",
+          "children": [
+            {
+              "t": "list",
+              "items": [
+                {
+                  "icon": "globe",
+                  "title": "Public",
+                  "sub": "Anyone on the app",
+                  "trailing": "radio"
+                },
+                {
+                  "icon": "users",
+                  "title": "Friends",
+                  "sub": "Your friends and Ben's",
+                  "trailing": "radio-on"
+                },
+                {
+                  "icon": "lock",
+                  "title": "Private",
+                  "sub": "Only you and Ben",
+                  "trailing": "radio"
+                }
+              ]
+            },
+            {
+              "t": "text",
+              "text": "Amounts are never shown to anyone else.",
+              "size": "s",
+              "muted": true
+            }
+          ]
+        }
+      ],
+      "desktop": [
+        {
+          "t": "topnav",
+          "brand": "Pay",
+          "search": "Search people",
+          "actions": [
+            "bell"
+          ],
+          "avatar": "MR"
+        },
+        {
+          "t": "sidebar",
+          "items": [
+            {
+              "label": "Home",
+              "icon": "home"
+            },
+            {
+              "label": "Pay or request",
+              "icon": "send"
+            },
+            {
+              "label": "Activity",
+              "icon": "list"
+            },
+            {
+              "label": "Wallet",
+              "icon": "wallet"
+            },
+            {
+              "label": "Friends",
+              "icon": "users"
+            },
+            {
+              "label": "Settings",
+              "icon": "gear"
+            }
+          ],
+          "active": 1
+        },
+        {
+          "t": "heading",
+          "text": "Pay or request",
+          "size": "l"
+        },
+        {
+          "t": "text",
+          "lines": 6
+        },
+        {
+          "t": "modal",
+          "title": "Review payment",
+          "children": [
+            {
+              "t": "row",
+              "children": [
+                {
+                  "t": "avatar",
+                  "label": "BK",
+                  "size": "m",
+                  "align": "start"
+                },
+                {
+                  "t": "heading",
+                  "text": "Ben Kim",
+                  "size": "m",
+                  "sub": "@ben-kim · 12 mutual friends"
+                },
+                {
+                  "t": "amount",
+                  "value": "$24.00",
+                  "size": "m",
+                  "align": "end"
+                }
+              ]
+            },
+            {
+              "t": "list",
+              "items": [
+                {
+                  "title": "Note",
+                  "sub": "Pizza night"
+                },
+                {
+                  "title": "Pay with",
+                  "sub": "Balance, then Checking ••6789 · no fee",
+                  "trailing": "chevron"
+                }
+              ]
+            },
+            {
+              "t": "segmented",
+              "items": [
+                "Public",
+                "Friends",
+                "Private"
+              ],
+              "active": 1,
+              "note": "Default comes from settings; the choice is per payment (C6)."
+            },
+            {
+              "t": "buttons",
+              "justify": "end",
+              "items": [
+                {
+                  "label": "Back"
+                },
+                {
+                  "label": "Pay $24.00",
+                  "variant": "primary"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v-qr",
+      "flow": "flow-pay",
+      "label": "Scan or show a code",
+      "path": "/code",
+      "what": "Paying in person: scan someone's code, or show your own.",
+      "needs": [
+        "need-camera"
+      ],
+      "mobile": [
+        {
+          "t": "appbar",
+          "left": "close",
+          "title": "Scan to pay"
+        },
+        {
+          "t": "segmented",
+          "items": [
+            "Scan",
+            "My code"
+          ],
+          "active": 0
+        },
+        {
+          "t": "media",
+          "label": "Camera viewfinder",
+          "ratio": "square",
+          "icon": "camera"
+        },
+        {
+          "t": "text",
+          "text": "Point at a Pay code to pay a friend or a business.",
+          "align": "center"
+        },
+        {
+          "t": "button",
+          "label": "Choose from photos",
+          "variant": "ghost",
+          "full": true
+        },
+        {
+          "t": "permission",
+          "title": "“Pay” would like to use the camera",
+          "text": "To scan payment codes. Nothing is recorded.",
+          "note": "Ask only when the person opens the scanner."
+        }
+      ],
+      "desktop": [
+        {
+          "t": "topnav",
+          "brand": "Pay",
+          "search": "Search people",
+          "actions": [
+            "bell"
+          ],
+          "avatar": "MR"
+        },
+        {
+          "t": "sidebar",
+          "items": [
+            {
+              "label": "Home",
+              "icon": "home"
+            },
+            {
+              "label": "Pay or request",
+              "icon": "send"
+            },
+            {
+              "label": "Activity",
+              "icon": "list"
+            },
+            {
+              "label": "Wallet",
+              "icon": "wallet"
+            },
+            {
+              "label": "Friends",
+              "icon": "users"
+            },
+            {
+              "label": "Settings",
+              "icon": "gear"
+            }
+          ],
+          "active": 1
+        },
+        {
+          "t": "heading",
+          "text": "Pay codes",
+          "size": "l"
+        },
+        {
+          "t": "columns",
+          "cols": [
+            {
+              "span": 1,
+              "children": [
+                {
+                  "t": "card",
+                  "title": "My code",
+                  "children": [
+                    {
+                      "t": "qr",
+                      "label": "@maya-r",
+                      "size": "l"
+                    },
+                    {
+                      "t": "buttons",
+                      "items": [
+                        {
+                          "label": "Download",
+                          "icon": "download"
+                        },
+                        {
+                          "label": "Print"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "span": 1,
+              "children": [
+                {
+                  "t": "card",
+                  "title": "Scan a code",
+                  "children": [
+                    {
+                      "t": "media",
+                      "label": "Webcam",
+                      "ratio": "wide",
+                      "icon": "camera"
+                    },
+                    {
+                      "t": "text",
+                      "text": "Most people scan with their phone.",
+                      "size": "s",
+                      "muted": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "t": "permission",
+          "title": "pay.example wants to use your camera",
+          "allow": "Allow",
+          "deny": "Block"
+        }
+      ]
+    },
+    {
+      "id": "v-claim",
+      "flow": "flow-pay",
+      "label": "Claim page",
+      "path": "/claim/K7Q2",
+      "what": "The web page a non-user lands on from a text. Shows who and how much before asking for anything.",
+      "needs": [
+        "need-deeplinks"
+      ],
+      "questions": [
+        "P2"
+      ],
+      "mobile": [
+        {
+          "t": "appbar",
+          "left": "lock",
+          "title": "pay.example"
+        },
+        {
+          "t": "spacer",
+          "size": "s"
+        },
+        {
+          "t": "avatar",
+          "label": "MR",
+          "size": "l",
+          "caption": "Maya Rao · @maya-r"
+        },
+        {
+          "t": "heading",
+          "text": "Maya sent you money",
+          "size": "l",
+          "align": "center"
+        },
+        {
+          "t": "amount",
+          "value": "$40.00",
+          "size": "l",
+          "sub": "For: concert tickets"
+        },
+        {
+          "t": "banner",
+          "text": "Claim by Mar 17 or it goes back to Maya.",
+          "tone": "warn",
+          "note": "Unclaimed money returns (U3)."
+        },
+        {
+          "t": "spacer",
+          "size": "fill"
+        },
+        {
+          "t": "button",
+          "label": "Claim with your phone number",
+          "variant": "primary",
+          "full": true
+        },
+        {
+          "t": "button",
+          "label": "Open in the app",
+          "full": true,
+          "note": "Opens the app if installed, otherwise stays on this page."
+        },
+        {
+          "t": "text",
+          "text": "We will never ask for your bank password here.",
+          "size": "s",
+          "muted": true,
+          "align": "center"
+        }
+      ],
+      "desktop": [
+        {
+          "t": "topnav",
+          "brand": "Pay",
+          "items": [
+            "Help"
+          ],
+          "active": -1
+        },
+        {
+          "t": "columns",
+          "cols": [
+            {
+              "span": 1,
+              "children": []
+            },
+            {
+              "span": 2,
+              "children": [
+                {
+                  "t": "spacer",
+                  "size": "m"
+                },
+                {
+                  "t": "card",
+                  "children": [
+                    {
+                      "t": "avatar",
+                      "label": "MR",
+                      "size": "l",
+                      "caption": "Maya Rao · @maya-r"
+                    },
+                    {
+                      "t": "heading",
+                      "text": "Maya sent you money",
+                      "size": "l",
+                      "align": "center"
+                    },
+                    {
+                      "t": "amount",
+                      "value": "$40.00",
+                      "size": "l",
+                      "sub": "For: concert tickets"
+                    },
+                    {
+                      "t": "banner",
+                      "text": "Claim by Mar 17 or it goes back to Maya.",
+                      "tone": "warn"
+                    },
+                    {
+                      "t": "button",
+                      "label": "Claim with your phone number",
+                      "variant": "primary",
+                      "full": true
+                    },
+                    {
+                      "t": "text",
+                      "text": "We will never ask for your bank password here.",
+                      "size": "s",
+                      "muted": true,
+                      "align": "center"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "span": 1,
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v-search",
+      "flow": "flow-social",
+      "label": "Find people",
+      "path": "/people",
+      "what": "Search by name, username or phone, with contact matching offered but not forced.",
+      "needs": [
+        "need-contacts"
+      ],
+      "mobile": [
+        {
+          "t": "appbar",
+          "left": "back",
+          "title": "Find people"
+        },
+        {
+          "t": "input",
+          "placeholder": "Name, @username or phone",
+          "icon": "search"
+        },
+        {
+          "t": "banner",
+          "text": "See which of your contacts are here.",
+          "action": "Connect",
+          "note": "The contacts prompt appears only after this tap (US4)."
+        },
+        {
+          "t": "list",
+          "title": "Top people",
+          "items": [
+            {
+              "avatar": "BK",
+              "title": "Ben Kim",
+              "sub": "@ben-kim · Friend",
+              "trailing": "chevron"
+            },
+            {
+              "avatar": "AL",
+              "title": "Ana Lee",
+              "sub": "@ana-lee · Friend",
+              "trailing": "chevron"
+            },
+            {
+              "avatar": "BK",
+              "title": "Ben Kimball",
+              "sub": "@benk · 3 mutual friends",
+              "trailing": "chevron"
+            },
+            {
+              "avatar": "LW",
+              "title": "Leo Wu",
+              "sub": "@leowu · Friend",
+              "trailing": "chevron"
+            }
+          ]
+        },
+        {
+          "t": "tabbar",
+          "items": [
+            {
+              "label": "Home",
+              "icon": "home"
+            },
+            {
+              "label": "Friends",
+              "icon": "users"
+            },
+            {
+              "label": "Pay",
+              "icon": "send"
+            },
+            {
+              "label": "Activity",
+              "icon": "list"
+            },
+            {
+              "label": "Me",
+              "icon": "user"
+            }
+          ],
+          "active": 1
+        }
+      ],
+      "desktop": [
+        {
+          "t": "topnav",
+          "brand": "Pay",
+          "search": "Search people",
+          "actions": [
+            "bell"
+          ],
+          "avatar": "MR"
+        },
+        {
+          "t": "sidebar",
+          "items": [
+            {
+              "label": "Home",
+              "icon": "home"
+            },
+            {
+              "label": "Pay or request",
+              "icon": "send"
+            },
+            {
+              "label": "Activity",
+              "icon": "list"
+            },
+            {
+              "label": "Wallet",
+              "icon": "wallet"
+            },
+            {
+              "label": "Friends",
+              "icon": "users"
+            },
+            {
+              "label": "Settings",
+              "icon": "gear"
+            }
+          ],
+          "active": 4
+        },
+        {
+          "t": "heading",
+          "text": "Find people",
+          "size": "l"
+        },
+        {
+          "t": "input",
+          "placeholder": "Name, @username or phone",
+          "icon": "search",
+          "value": "Ben"
+        },
+        {
+          "t": "columns",
+          "cols": [
+            {
+              "span": 2,
+              "children": [
+                {
+                  "t": "list",
+                  "items": [
+                    {
+                      "avatar": "BK",
+                      "title": "Ben Kim",
+                      "sub": "@ben-kim · Friend",
+                      "trailing": "Pay"
+                    },
+                    {
+                      "avatar": "BK",
+                      "title": "Ben Kimball",
+                      "sub": "@benk · 3 mutual friends",
+                      "trailing": "Add friend"
+                    },
+                    {
+                      "avatar": "BO",
+                      "title": "Ben Ortiz",
+                      "sub": "@bortiz",
+                      "trailing": "Add friend"
+                    },
+                    {
+                      "avatar": "BL",
+                      "title": "Bena Lopez",
+                      "sub": "@bena",
+                      "trailing": "Add friend"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "span": 1,
+              "children": [
+                {
+                  "t": "card",
+                  "muted": true,
+                  "title": "From your contacts",
+                  "children": [
+                    {
+                      "t": "text",
+                      "text": "Contact matching works in the phone app only.",
+                      "note": "No contact access on the web (need-contacts)."
+                    },
+                    {
+                      "t": "button",
+                      "label": "Text me the app link",
+                      "full": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v-profile-other",
+      "flow": "flow-social",
+      "label": "Someone's profile",
+      "path": "/u/ben-kim",
+      "what": "Another person's profile: pay or request, your history together, friend and block controls.",
+      "mobile": [
+        {
+          "t": "appbar",
+          "left": "back",
+          "actions": [
+            "more"
+          ],
+          "note": "More: remove friend, block, report."
+        },
+        {
+          "t": "avatar",
+          "label": "BK",
+          "size": "xl"
+        },
+        {
+          "t": "heading",
+          "text": "Ben Kim",
+          "size": "l",
+          "align": "center",
+          "sub": "@ben-kim · Friends since 2025"
+        },
+        {
+          "t": "buttons",
+          "items": [
+            {
+              "label": "Pay",
+              "variant": "primary"
+            },
+            {
+              "label": "Request"
+            }
+          ]
+        },
+        {
+          "t": "segmented",
+          "items": [
+            "Between you",
+            "Ben's activity"
+          ],
+          "active": 0
+        },
+        {
+          "t": "list",
+          "items": [
+            {
+              "title": "You paid Ben",
+              "sub": "Pizza night",
+              "meta": "Mar 3",
+              "trailing": "-$24.00"
+            },
+            {
+              "title": "Ben paid you",
+              "sub": "Movie",
+              "meta": "Feb 12",
+              "trailing": "+$14.00"
+            },
+            {
+              "title": "You paid Ben",
+              "sub": "Ski trip deposit",
+              "meta": "Jan 20",
+              "trailing": "-$150.00"
+            }
+          ]
+        }
+      ],
+      "desktop": [
+        {
+          "t": "topnav",
+          "brand": "Pay",
+          "search": "Search people",
+          "actions": [
+            "bell"
+          ],
+          "avatar": "MR"
+        },
+        {
+          "t": "sidebar",
+          "items": [
+            {
+              "label": "Home",
+              "icon": "home"
+            },
+            {
+              "label": "Pay or request",
+              "icon": "send"
+            },
+            {
+              "label": "Activity",
+              "icon": "list"
+            },
+            {
+              "label": "Wallet",
+              "icon": "wallet"
+            },
+            {
+              "label": "Friends",
+              "icon": "users"
+            },
+            {
+              "label": "Settings",
+              "icon": "gear"
+            }
+          ],
+          "active": 4
+        },
+        {
+          "t": "columns",
+          "cols": [
+            {
+              "span": 1,
+              "children": [
+                {
+                  "t": "card",
+                  "children": [
+                    {
+                      "t": "avatar",
+                      "label": "BK",
+                      "size": "xl"
+                    },
+                    {
+                      "t": "heading",
+                      "text": "Ben Kim",
+                      "size": "l",
+                      "align": "center",
+                      "sub": "@ben-kim · Friends since 2025"
+                    },
+                    {
+                      "t": "buttons",
+                      "items": [
+                        {
+                          "label": "Pay",
+                          "variant": "primary"
+                        },
+                        {
+                          "label": "Request"
+                        }
+                      ]
+                    },
+                    {
+                      "t": "list",
+                      "items": [
+                        {
+                          "icon": "users",
+                          "title": "12 mutual friends",
+                          "trailing": "chevron"
+                        }
+                      ]
+                    },
+                    {
+                      "t": "buttons",
+                      "items": [
+                        {
+                          "label": "Remove friend",
+                          "variant": "ghost"
+                        },
+                        {
+                          "label": "Block",
+                          "variant": "ghost"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "span": 2,
+              "children": [
+                {
+                  "t": "segmented",
+                  "items": [
+                    "Between you",
+                    "Ben's activity"
+                  ],
+                  "active": 0
+                },
+                {
+                  "t": "list",
+                  "items": [
+                    {
+                      "title": "You paid Ben",
+                      "sub": "Pizza night",
+                      "meta": "Mar 3",
+                      "trailing": "-$24.00"
+                    },
+                    {
+                      "title": "Ben paid you",
+                      "sub": "Movie",
+                      "meta": "Feb 12",
+                      "trailing": "+$14.00"
+                    },
+                    {
+                      "title": "You paid Ben",
+                      "sub": "Ski trip deposit",
+                      "meta": "Jan 20",
+                      "trailing": "-$150.00"
+                    },
+                    {
+                      "title": "Ben requested $12.00",
+                      "sub": "Lunch",
+                      "meta": "Jan 4",
+                      "trailing": "Paid"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v-funding",
+      "flow": "flow-wallet",
+      "label": "Banks and cards",
+      "path": "/wallet/methods",
+      "what": "Linked banks and cards, and adding new ones. Bank linking leaves the app and comes back.",
+      "needs": [
+        "need-deeplinks"
+      ],
+      "questions": [
+        "S3"
+      ],
+      "mobile": [
+        {
+          "t": "appbar",
+          "left": "back",
+          "title": "Banks and cards"
+        },
+        {
+          "t": "list",
+          "title": "Your methods",
+          "items": [
+            {
+              "icon": "wallet",
+              "title": "Pay balance",
+              "sub": "$128.40"
+            },
+            {
+              "icon": "bank",
+              "title": "Checking ••6789",
+              "sub": "Default · verified",
+              "trailing": "chevron"
+            }
+          ]
+        },
+        {
+          "t": "list",
+          "title": "Add",
+          "items": [
+            {
+              "icon": "bank",
+              "title": "Bank account",
+              "sub": "Sign in with your bank, or enter account numbers",
+              "trailing": "chevron"
+            },
+            {
+              "icon": "card",
+              "title": "Debit card",
+              "sub": "Instant, fee for instant transfer",
+              "trailing": "chevron"
+            },
+            {
+              "icon": "card",
+              "title": "Credit card",
+              "sub": "3% fee when you pay with it",
+              "trailing": "chevron",
+              "note": "Card funding in scope at launch? (S3)"
+            }
+          ]
+        },
+        {
+          "t": "banner",
+          "text": "Linking a bank opens your bank to sign in, then brings you back here.",
+          "note": "Needs links that reopen the app (need-deeplinks)."
+        }
+      ],
+      "desktop": [
+        {
+          "t": "topnav",
+          "brand": "Pay",
+          "search": "Search people",
+          "actions": [
+            "bell"
+          ],
+          "avatar": "MR"
+        },
+        {
+          "t": "sidebar",
+          "items": [
+            {
+              "label": "Home",
+              "icon": "home"
+            },
+            {
+              "label": "Pay or request",
+              "icon": "send"
+            },
+            {
+              "label": "Activity",
+              "icon": "list"
+            },
+            {
+              "label": "Wallet",
+              "icon": "wallet"
+            },
+            {
+              "label": "Friends",
+              "icon": "users"
+            },
+            {
+              "label": "Settings",
+              "icon": "gear"
+            }
+          ],
+          "active": 3
+        },
+        {
+          "t": "heading",
+          "text": "Wallet",
+          "size": "l"
+        },
+        {
+          "t": "stats",
+          "items": [
+            {
+              "label": "Balance",
+              "value": "$128.40"
+            },
+            {
+              "label": "Pending in",
+              "value": "$40.00",
+              "sub": "1 payment"
+            },
+            {
+              "label": "Weekly send limit",
+              "value": "$299.99",
+              "sub": "Verify to raise"
+            }
+          ]
+        },
+        {
+          "t": "columns",
+          "cols": [
+            {
+              "span": 1,
+              "children": [
+                {
+                  "t": "card",
+                  "title": "Payment methods",
+                  "children": [
+                    {
+                      "t": "list",
+                      "items": [
+                        {
+                          "icon": "wallet",
+                          "title": "Pay balance",
+                          "sub": "Used first"
+                        },
+                        {
+                          "icon": "bank",
+                          "title": "Checking ••6789",
+                          "sub": "Default · verified",
+                          "trailing": "chevron"
+                        },
+                        {
+                          "icon": "card",
+                          "title": "Debit ••4412",
+                          "sub": "For instant transfers",
+                          "trailing": "chevron"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "span": 1,
+              "children": [
+                {
+                  "t": "card",
+                  "title": "Add a method",
+                  "children": [
+                    {
+                      "t": "list",
+                      "items": [
+                        {
+                          "icon": "bank",
+                          "title": "Bank account",
+                          "trailing": "chevron"
+                        },
+                        {
+                          "icon": "card",
+                          "title": "Debit card",
+                          "trailing": "chevron"
+                        },
+                        {
+                          "icon": "card",
+                          "title": "Credit card",
+                          "sub": "3% fee",
+                          "trailing": "chevron"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v-cashout",
+      "flow": "flow-wallet",
+      "label": "Transfer to bank",
+      "path": "/wallet/transfer",
+      "what": "Moving the balance out, standard or instant, with the fee and arrival time up front.",
+      "questions": [
+        "G3"
+      ],
+      "mobile": [
+        {
+          "t": "appbar",
+          "left": "back",
+          "title": "Transfer to bank"
+        },
+        {
+          "t": "amount",
+          "value": "$128.40",
+          "size": "l",
+          "sub": "Available balance"
+        },
+        {
+          "t": "list",
+          "inset": true,
+          "items": [
+            {
+              "title": "Instant",
+              "sub": "1.75% fee ($2.25) · within minutes",
+              "trailing": "radio",
+              "note": "Instant cash-out fee is a revenue line (G3)."
+            },
+            {
+              "title": "1–3 business days",
+              "sub": "Free",
+              "trailing": "radio-on"
+            }
+          ]
+        },
+        {
+          "t": "list",
+          "items": [
+            {
+              "icon": "bank",
+              "title": "To Checking ••6789",
+              "trailing": "chevron"
+            }
+          ]
+        },
+        {
+          "t": "spacer",
+          "size": "fill"
+        },
+        {
+          "t": "banner",
+          "text": "Verify your identity to transfer more than $999.99 a week.",
+          "tone": "warn"
+        },
+        {
+          "t": "button",
+          "label": "Transfer $128.40",
+          "variant": "primary",
+          "full": true
+        }
+      ],
+      "desktop": [
+        {
+          "t": "topnav",
+          "brand": "Pay",
+          "search": "Search people",
+          "actions": [
+            "bell"
+          ],
+          "avatar": "MR"
+        },
+        {
+          "t": "sidebar",
+          "items": [
+            {
+              "label": "Home",
+              "icon": "home"
+            },
+            {
+              "label": "Pay or request",
+              "icon": "send"
+            },
+            {
+              "label": "Activity",
+              "icon": "list"
+            },
+            {
+              "label": "Wallet",
+              "icon": "wallet"
+            },
+            {
+              "label": "Friends",
+              "icon": "users"
+            },
+            {
+              "label": "Settings",
+              "icon": "gear"
+            }
+          ],
+          "active": 3
+        },
+        {
+          "t": "heading",
+          "text": "Transfer to bank",
+          "size": "l"
+        },
+        {
+          "t": "columns",
+          "cols": [
+            {
+              "span": 1,
+              "children": [
+                {
+                  "t": "card",
+                  "children": [
+                    {
+                      "t": "input",
+                      "label": "Amount",
+                      "value": "$128.40",
+                      "hint": "Available: $128.40"
+                    },
+                    {
+                      "t": "list",
+                      "items": [
+                        {
+                          "title": "Instant",
+                          "sub": "1.75% fee ($2.25) · within minutes",
+                          "trailing": "radio"
+                        },
+                        {
+                          "title": "1–3 business days",
+                          "sub": "Free",
+                          "trailing": "radio-on"
+                        }
+                      ]
+                    },
+                    {
+                      "t": "select",
+                      "label": "To",
+                      "value": "Checking ••6789"
+                    },
+                    {
+                      "t": "buttons",
+                      "justify": "start",
+                      "items": [
+                        {
+                          "label": "Transfer $128.40",
+                          "variant": "primary"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "span": 1,
+              "children": [
+                {
+                  "t": "card",
+                  "title": "Recent transfers",
+                  "children": [
+                    {
+                      "t": "table",
+                      "columns": [
+                        "Date",
+                        "Speed",
+                        "Amount",
+                        "Status"
+                      ],
+                      "rows": [
+                        [
+                          "Mar 2",
+                          "Standard",
+                          "$60.00",
+                          "Arrives Mar 6"
+                        ],
+                        [
+                          "Feb 14",
+                          "Instant",
+                          "$200.00",
+                          "Done"
+                        ],
+                        [
+                          "Jan 30",
+                          "Standard",
+                          "$85.00",
+                          "Done"
+                        ]
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v-settings",
+      "flow": "flow-settings",
+      "label": "Settings",
+      "path": "/settings",
+      "what": "Profile, privacy, notifications, security and help, with the always-on messages marked as such.",
+      "needs": [
+        "need-push",
+        "need-biometrics"
+      ],
+      "questions": [
+        "K3"
+      ],
+      "mobile": [
+        {
+          "t": "appbar",
+          "left": "back",
+          "title": "Settings"
+        },
+        {
+          "t": "list",
+          "items": [
+            {
+              "avatar": "MR",
+              "title": "Maya Rao",
+              "sub": "@maya-r · Edit profile",
+              "trailing": "chevron"
+            }
+          ]
+        },
+        {
+          "t": "heading",
+          "text": "Privacy",
+          "size": "s"
+        },
+        {
+          "t": "list",
+          "items": [
+            {
+              "icon": "users",
+              "title": "Default visibility",
+              "trailing": "Friends"
+            }
+          ]
+        },
+        {
+          "t": "heading",
+          "text": "Notifications",
+          "size": "s"
+        },
+        {
+          "t": "toggle",
+          "label": "Money in and requests",
+          "sub": "Push and email",
+          "on": true
+        },
+        {
+          "t": "toggle",
+          "label": "Friends' activity",
+          "on": false
+        },
+        {
+          "t": "toggle",
+          "label": "Security alerts",
+          "sub": "Always on",
+          "on": true,
+          "note": "Security alerts and receipts cannot be turned off (US6)."
+        },
+        {
+          "t": "heading",
+          "text": "Security",
+          "size": "s"
+        },
+        {
+          "t": "toggle",
+          "label": "Face ID to open and pay",
+          "on": true
+        },
+        {
+          "t": "list",
+          "items": [
+            {
+              "icon": "help",
+              "title": "Help and support",
+              "trailing": "chevron"
+            }
+          ]
+        }
+      ],
+      "desktop": [
+        {
+          "t": "topnav",
+          "brand": "Pay",
+          "search": "Search people",
+          "actions": [
+            "bell"
+          ],
+          "avatar": "MR"
+        },
+        {
+          "t": "sidebar",
+          "items": [
+            {
+              "label": "Home",
+              "icon": "home"
+            },
+            {
+              "label": "Pay or request",
+              "icon": "send"
+            },
+            {
+              "label": "Activity",
+              "icon": "list"
+            },
+            {
+              "label": "Wallet",
+              "icon": "wallet"
+            },
+            {
+              "label": "Friends",
+              "icon": "users"
+            },
+            {
+              "label": "Settings",
+              "icon": "gear"
+            }
+          ],
+          "active": 5
+        },
+        {
+          "t": "columns",
+          "cols": [
+            {
+              "span": 1,
+              "children": [
+                {
+                  "t": "list",
+                  "items": [
+                    {
+                      "icon": "user",
+                      "title": "Profile",
+                      "trailing": "chevron"
+                    },
+                    {
+                      "icon": "users",
+                      "title": "Privacy",
+                      "trailing": "chevron"
+                    },
+                    {
+                      "icon": "bell",
+                      "title": "Notifications",
+                      "trailing": "chevron"
+                    },
+                    {
+                      "icon": "lock",
+                      "title": "Security and devices",
+                      "trailing": "chevron"
+                    },
+                    {
+                      "icon": "help",
+                      "title": "Help and support",
+                      "trailing": "chevron"
+                    },
+                    {
+                      "icon": "close",
+                      "title": "Close account",
+                      "trailing": "chevron"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "span": 3,
+              "children": [
+                {
+                  "t": "heading",
+                  "text": "Notifications",
+                  "size": "l",
+                  "sub": "Choose where each kind of message reaches you."
+                },
+                {
+                  "t": "table",
+                  "columns": [
+                    "Message",
+                    "Push",
+                    "Email",
+                    "Text"
+                  ],
+                  "rows": [
+                    [
+                      "Money received",
+                      "toggle-on",
+                      "toggle-on",
+                      "toggle"
+                    ],
+                    [
+                      "Requests and reminders",
+                      "toggle-on",
+                      "toggle",
+                      "toggle"
+                    ],
+                    [
+                      "Friends' activity",
+                      "toggle",
+                      "toggle",
+                      "toggle"
+                    ],
+                    [
+                      "Receipts",
+                      "—",
+                      "Always",
+                      "—"
+                    ],
+                    [
+                      "Security alerts",
+                      "Always",
+                      "Always",
+                      "toggle-on"
+                    ],
+                    [
+                      "Offers",
+                      "toggle",
+                      "toggle",
+                      "toggle"
+                    ]
+                  ],
+                  "note": "Rows marked Always are required messages (US6)."
+                },
+                {
+                  "t": "banner",
+                  "text": "Push is off in this browser. The phone app sends push; the web app shows a badge instead."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v-biz-dashboard",
+      "flow": "flow-business",
+      "label": "Business home",
+      "path": "/business",
+      "what": "Today's takings at the counter on the phone; payouts, fees and tax forms on the laptop.",
+      "needs": [
+        "need-desktop"
+      ],
+      "questions": [
+        "P3"
+      ],
+      "mobile": [
+        {
+          "t": "appbar",
+          "left": "avatar",
+          "initials": "TS",
+          "title": "Taco Stand",
+          "actions": [
+            "qr",
+            "bell"
+          ]
+        },
+        {
+          "t": "banner",
+          "text": "Finish business verification to receive payouts.",
+          "action": "Finish",
+          "tone": "warn",
+          "note": "Payouts held until business verification passes (KYB)."
+        },
+        {
+          "t": "stats",
+          "items": [
+            {
+              "label": "Today",
+              "value": "$412"
+            },
+            {
+              "label": "Payments",
+              "value": "37"
+            }
+          ]
+        },
+        {
+          "t": "list",
+          "title": "Just now",
+          "items": [
+            {
+              "avatar": "AL",
+              "title": "Ana Lee",
+              "sub": "2 tacos, 1 horchata",
+              "meta": "1m",
+              "trailing": "+$14.50"
+            },
+            {
+              "avatar": "JK",
+              "title": "Jo Kim",
+              "sub": "Lunch",
+              "meta": "4m",
+              "trailing": "+$11.00"
+            },
+            {
+              "avatar": "SO",
+              "title": "Sam Ortiz",
+              "sub": "Catering deposit",
+              "meta": "20m",
+              "trailing": "+$120.00"
+            }
+          ]
+        },
+        {
+          "t": "tabbar",
+          "items": [
+            {
+              "label": "Home",
+              "icon": "home"
+            },
+            {
+              "label": "Payments",
+              "icon": "list"
+            },
+            {
+              "label": "Code",
+              "icon": "qr"
+            },
+            {
+              "label": "Payouts",
+              "icon": "bank"
+            },
+            {
+              "label": "Profile",
+              "icon": "store"
+            }
+          ],
+          "active": 0
+        }
+      ],
+      "desktop": [
+        {
+          "t": "topnav",
+          "brand": "Pay for Business",
+          "search": "Search payments",
+          "actions": [
+            "bell"
+          ],
+          "avatar": "TS"
+        },
+        {
+          "t": "sidebar",
+          "title": "Taco Stand",
+          "items": [
+            {
+              "label": "Overview",
+              "icon": "home"
+            },
+            {
+              "label": "Payments",
+              "icon": "list"
+            },
+            {
+              "label": "Payouts",
+              "icon": "bank"
+            },
+            {
+              "label": "Tax documents",
+              "icon": "doc"
+            },
+            {
+              "label": "Pay code",
+              "icon": "qr"
+            },
+            {
+              "label": "Profile",
+              "icon": "store"
+            }
+          ],
+          "active": 0
+        },
+        {
+          "t": "stats",
+          "items": [
+            {
+              "label": "Gross today",
+              "value": "$412.00"
+            },
+            {
+              "label": "Fees",
+              "value": "$7.83",
+              "sub": "1.9% + $0.10"
+            },
+            {
+              "label": "Refunds",
+              "value": "$0.00"
+            },
+            {
+              "label": "Next payout",
+              "value": "$1,284.10",
+              "sub": "Thu, Mar 6"
+            }
+          ]
+        },
+        {
+          "t": "columns",
+          "cols": [
+            {
+              "span": 2,
+              "children": [
+                {
+                  "t": "card",
+                  "title": "Recent payments",
+                  "children": [
+                    {
+                      "t": "table",
+                      "columns": [
+                        "Time",
+                        "Customer",
+                        "Note",
+                        "Fee",
+                        "Amount"
+                      ],
+                      "rows": [
+                        [
+                          "12:41",
+                          "Ana Lee",
+                          "2 tacos, 1 horchata",
+                          "$0.38",
+                          "$14.50"
+                        ],
+                        [
+                          "12:38",
+                          "Jo Kim",
+                          "Lunch",
+                          "$0.31",
+                          "$11.00"
+                        ],
+                        [
+                          "12:21",
+                          "Sam Ortiz",
+                          "Catering deposit",
+                          "$2.38",
+                          "$120.00"
+                        ],
+                        [
+                          "12:02",
+                          "Leo Wu",
+                          "Burrito",
+                          "$0.29",
+                          "$10.00"
+                        ]
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "span": 1,
+              "children": [
+                {
+                  "t": "card",
+                  "title": "Business verification",
+                  "children": [
+                    {
+                      "t": "steps",
+                      "count": 4,
+                      "active": 3,
+                      "label": "Owners left to verify: 1"
+                    },
+                    {
+                      "t": "button",
+                      "label": "Finish verification",
+                      "variant": "primary",
+                      "full": true
+                    }
+                  ]
+                },
+                {
+                  "t": "card",
+                  "title": "Tax form",
+                  "children": [
+                    {
+                      "t": "text",
+                      "text": "Your yearly form will be ready in January. It counts business payments only.",
+                      "note": "Tax reporting threshold and form type (M6)."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v-admin-user",
+      "flow": "flow-backoffice",
+      "label": "Console: customer",
+      "path": "/console/users/u_8121",
+      "what": "Support's view of one customer: who they are, their status, and a timeline of everything that happened.",
+      "needs": [
+        "need-desktop"
+      ],
+      "questions": [
+        "US9"
+      ],
+      "mobile": [
+        {
+          "t": "appbar",
+          "left": "menu",
+          "title": "Console"
+        },
+        {
+          "t": "input",
+          "placeholder": "User, phone, email or payment id",
+          "icon": "search"
+        },
+        {
+          "t": "banner",
+          "text": "Read-only on phones. Actions need a managed computer.",
+          "tone": "warn",
+          "note": "Phones get lookup only; credits and freezes are desktop with approval."
+        },
+        {
+          "t": "card",
+          "children": [
+            {
+              "t": "row",
+              "children": [
+                {
+                  "t": "avatar",
+                  "label": "MR",
+                  "size": "m",
+                  "align": "start"
+                },
+                {
+                  "t": "heading",
+                  "text": "Maya Rao",
+                  "size": "m",
+                  "sub": "@maya-r · identity verified"
+                }
+              ]
+            },
+            {
+              "t": "chips",
+              "items": [
+                "Active",
+                "2 devices",
+                "No open cases"
+              ]
+            }
+          ]
+        },
+        {
+          "t": "timeline",
+          "items": [
+            {
+              "title": "Paid Ben Kim $24.00",
+              "meta": "Mar 3, 9:41 PM"
+            },
+            {
+              "title": "New device sign-in",
+              "meta": "Mar 3, 9:30 PM"
+            },
+            {
+              "title": "Transfer to Checking $60.00",
+              "meta": "Mar 2"
+            }
+          ]
+        }
+      ],
+      "desktop": [
+        {
+          "t": "topnav",
+          "brand": "Console",
+          "search": "User, phone, email or payment id",
+          "actions": [
+            "bell"
+          ],
+          "avatar": "JS"
+        },
+        {
+          "t": "sidebar",
+          "title": "Back office",
+          "items": [
+            {
+              "label": "Customers",
+              "icon": "users"
+            },
+            {
+              "label": "Cases",
+              "icon": "flag"
+            },
+            {
+              "label": "Payments",
+              "icon": "send"
+            },
+            {
+              "label": "Limits and fees",
+              "icon": "gear"
+            },
+            {
+              "label": "Audit log",
+              "icon": "doc"
+            }
+          ],
+          "active": 0
+        },
+        {
+          "t": "banner",
+          "text": "Viewing as support. Every page you open is logged with your reason: “chat 55120”.",
+          "note": "Logged, read-only by default (US9)."
+        },
+        {
+          "t": "columns",
+          "cols": [
+            {
+              "span": 1,
+              "children": [
+                {
+                  "t": "card",
+                  "children": [
+                    {
+                      "t": "row",
+                      "children": [
+                        {
+                          "t": "avatar",
+                          "label": "MR",
+                          "size": "m",
+                          "align": "start"
+                        },
+                        {
+                          "t": "heading",
+                          "text": "Maya Rao",
+                          "size": "m",
+                          "sub": "@maya-r · since 2024"
+                        }
+                      ]
+                    },
+                    {
+                      "t": "list",
+                      "items": [
+                        {
+                          "title": "Identity",
+                          "sub": "Verified Mar 2025",
+                          "trailing": "check-on"
+                        },
+                        {
+                          "title": "Status",
+                          "sub": "Active",
+                          "trailing": "chevron"
+                        },
+                        {
+                          "title": "Devices",
+                          "sub": "2 · newest Mar 3",
+                          "trailing": "chevron"
+                        },
+                        {
+                          "title": "Bank",
+                          "sub": "Checking ••6789"
+                        }
+                      ]
+                    },
+                    {
+                      "t": "buttons",
+                      "items": [
+                        {
+                          "label": "Freeze",
+                          "variant": "danger"
+                        },
+                        {
+                          "label": "Credit"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "span": 2,
+              "children": [
+                {
+                  "t": "segmented",
+                  "items": [
+                    "Timeline",
+                    "Payments",
+                    "Cases",
+                    "Notes"
+                  ],
+                  "active": 0
+                },
+                {
+                  "t": "timeline",
+                  "items": [
+                    {
+                      "title": "Paid Ben Kim $24.00 · waiting for claim",
+                      "meta": "Mar 3, 9:41 PM · iPhone · new device"
+                    },
+                    {
+                      "title": "New device sign-in, code and face check passed",
+                      "meta": "Mar 3, 9:30 PM"
+                    },
+                    {
+                      "title": "Transfer to Checking $60.00",
+                      "meta": "Mar 2, 8:02 AM"
+                    },
+                    {
+                      "title": "Received $16.00 from Leo Wu",
+                      "meta": "Mar 2, 7:15 AM"
+                    },
+                    {
+                      "title": "Chat with support: 'where is my transfer'",
+                      "meta": "Feb 20 · resolved"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v-admin-case",
+      "flow": "flow-backoffice",
+      "label": "Console: case review",
+      "path": "/console/cases/4821",
+      "what": "A compliance case: the alert, the pattern behind it, and a decision with a reason and a second reviewer.",
+      "needs": [
+        "need-desktop"
+      ],
+      "questions": [
+        "M5"
+      ],
+      "mobile": [
+        {
+          "t": "appbar",
+          "left": "back",
+          "title": "Case 4821"
+        },
+        {
+          "t": "chips",
+          "items": [
+            "High",
+            "Open",
+            "Due in 3 days"
+          ],
+          "active": [
+            0
+          ]
+        },
+        {
+          "t": "heading",
+          "text": "Rapid small payments from new accounts",
+          "size": "m"
+        },
+        {
+          "t": "stats",
+          "items": [
+            {
+              "label": "Payments",
+              "value": "48"
+            },
+            {
+              "label": "Total",
+              "value": "$2,310"
+            }
+          ]
+        },
+        {
+          "t": "banner",
+          "text": "Decisions and reports need the desktop console.",
+          "tone": "warn"
+        },
+        {
+          "t": "list",
+          "title": "Signals",
+          "items": [
+            {
+              "icon": "alert",
+              "title": "31 senders created this week"
+            },
+            {
+              "icon": "alert",
+              "title": "Same device for 6 senders"
+            },
+            {
+              "icon": "alert",
+              "title": "Cash-out within minutes of receipt"
+            }
+          ]
+        }
+      ],
+      "desktop": [
+        {
+          "t": "topnav",
+          "brand": "Console",
+          "search": "User, phone, email or payment id",
+          "actions": [
+            "bell"
+          ],
+          "avatar": "RK"
+        },
+        {
+          "t": "sidebar",
+          "title": "Back office",
+          "items": [
+            {
+              "label": "Customers",
+              "icon": "users"
+            },
+            {
+              "label": "Cases",
+              "icon": "flag"
+            },
+            {
+              "label": "Payments",
+              "icon": "send"
+            },
+            {
+              "label": "Limits and fees",
+              "icon": "gear"
+            },
+            {
+              "label": "Audit log",
+              "icon": "doc"
+            }
+          ],
+          "active": 1
+        },
+        {
+          "t": "row",
+          "justify": "between",
+          "children": [
+            {
+              "t": "heading",
+              "text": "Case 4821: rapid small payments from new accounts",
+              "size": "l"
+            },
+            {
+              "t": "chips",
+              "items": [
+                "High",
+                "Open",
+                "Due in 3 days"
+              ],
+              "active": [
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "t": "columns",
+          "cols": [
+            {
+              "span": 2,
+              "children": [
+                {
+                  "t": "stats",
+                  "items": [
+                    {
+                      "label": "Payments",
+                      "value": "48"
+                    },
+                    {
+                      "label": "Total",
+                      "value": "$2,310"
+                    },
+                    {
+                      "label": "Counterparties",
+                      "value": "31"
+                    }
+                  ]
+                },
+                {
+                  "t": "table",
+                  "columns": [
+                    "Time",
+                    "From",
+                    "Device",
+                    "Amount",
+                    "Cashed out"
+                  ],
+                  "rows": [
+                    [
+                      "Mar 3 10:02",
+                      "@new-user-1182",
+                      "D-77a",
+                      "$48.00",
+                      "4 min later"
+                    ],
+                    [
+                      "Mar 3 10:05",
+                      "@new-user-1190",
+                      "D-77a",
+                      "$45.00",
+                      "3 min later"
+                    ],
+                    [
+                      "Mar 3 10:09",
+                      "@new-user-1201",
+                      "D-91c",
+                      "$50.00",
+                      "6 min later"
+                    ],
+                    [
+                      "Mar 3 10:14",
+                      "@new-user-1206",
+                      "D-77a",
+                      "$47.50",
+                      "2 min later"
+                    ]
+                  ],
+                  "highlight": 1
+                }
+              ]
+            },
+            {
+              "span": 1,
+              "children": [
+                {
+                  "t": "card",
+                  "title": "Decision",
+                  "children": [
+                    {
+                      "t": "list",
+                      "items": [
+                        {
+                          "title": "Clear",
+                          "trailing": "radio"
+                        },
+                        {
+                          "title": "Hold incoming funds",
+                          "trailing": "radio"
+                        },
+                        {
+                          "title": "Freeze account",
+                          "sub": "Needs a second reviewer",
+                          "trailing": "radio-on"
+                        },
+                        {
+                          "title": "File a suspicious-activity report",
+                          "trailing": "check-on",
+                          "note": "Report filing is part of the case, never visible to the customer (M6)."
+                        }
+                      ]
+                    },
+                    {
+                      "t": "input",
+                      "label": "Reason",
+                      "placeholder": "Required",
+                      "multiline": true
+                    },
+                    {
+                      "t": "button",
+                      "label": "Send for second review",
+                      "variant": "primary",
+                      "full": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v-admin-config",
+      "flow": "flow-backoffice",
+      "label": "Console: limits and fees",
+      "path": "/console/policy/limits",
+      "what": "Rules that change without a release, by tier and region, with propose-then-approve and an audit trail.",
+      "needs": [
+        "need-desktop"
+      ],
+      "questions": [
+        "K1",
+        "K2"
+      ],
+      "mobile": [
+        {
+          "t": "appbar",
+          "left": "menu",
+          "title": "Limits and fees"
+        },
+        {
+          "t": "empty",
+          "title": "Edit on a managed computer",
+          "body": "Policy changes need the desktop console. You can review what is pending here.",
+          "icon": "monitor"
+        },
+        {
+          "t": "list",
+          "title": "Pending approval",
+          "items": [
+            {
+              "title": "Weekly send limit, unverified",
+              "sub": "$299.99 to $499.99 · proposed by A. Diaz",
+              "trailing": "chevron"
+            },
+            {
+              "title": "Instant transfer fee",
+              "sub": "1.75% to 1.5% · experiment cohort B",
+              "trailing": "chevron"
+            }
+          ]
+        }
+      ],
+      "desktop": [
+        {
+          "t": "topnav",
+          "brand": "Console",
+          "search": "User, phone, email or payment id",
+          "actions": [
+            "bell"
+          ],
+          "avatar": "AD"
+        },
+        {
+          "t": "sidebar",
+          "title": "Back office",
+          "items": [
+            {
+              "label": "Customers",
+              "icon": "users"
+            },
+            {
+              "label": "Cases",
+              "icon": "flag"
+            },
+            {
+              "label": "Payments",
+              "icon": "send"
+            },
+            {
+              "label": "Limits and fees",
+              "icon": "gear"
+            },
+            {
+              "label": "Audit log",
+              "icon": "doc"
+            }
+          ],
+          "active": 3
+        },
+        {
+          "t": "row",
+          "justify": "between",
+          "children": [
+            {
+              "t": "heading",
+              "text": "Limits and fees",
+              "size": "l",
+              "sub": "Changes take effect only after a second person approves."
+            },
+            {
+              "t": "buttons",
+              "justify": "end",
+              "items": [
+                {
+                  "label": "Audit log",
+                  "icon": "doc"
+                },
+                {
+                  "label": "Propose a change",
+                  "variant": "primary",
+                  "icon": "plus"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "t": "segmented",
+          "items": [
+            "Limits",
+            "Fees",
+            "Holds",
+            "Risk thresholds"
+          ],
+          "active": 0
+        },
+        {
+          "t": "table",
+          "columns": [
+            "Rule",
+            "Tier",
+            "Region",
+            "Current",
+            "Proposed",
+            "Status"
+          ],
+          "rows": [
+            [
+              "Weekly send limit",
+              "Unverified",
+              "All US",
+              "$299.99",
+              "$499.99",
+              "Awaiting approval"
+            ],
+            [
+              "Weekly send limit",
+              "Verified",
+              "All US",
+              "$4,999.99",
+              "—",
+              "Live"
+            ],
+            [
+              "Single payment limit",
+              "Verified",
+              "All US",
+              "$2,999.99",
+              "—",
+              "Live"
+            ],
+            [
+              "Instant transfer fee",
+              "All",
+              "All US",
+              "1.75%",
+              "1.5% (cohort B)",
+              "Awaiting approval"
+            ],
+            [
+              "New-device send limit",
+              "All",
+              "All US",
+              "$100 for 24h",
+              "—",
+              "Live"
+            ]
+          ],
+          "highlight": 0,
+          "note": "Dimensions: tier, region, cohort (K1)."
+        },
+        {
+          "t": "banner",
+          "text": "Two-person rule: you cannot approve a change you proposed.",
+          "tone": "info",
+          "note": "Approval and audit trail (K2)."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "US1",
+      "category": "D",
+      "tier": "decision",
+      "kind": "fork",
+      "importance": 5,
+      "q": "What do people install: an installable web app, a web app inside a thin native shell, React Native apps, or fully native apps?",
+      "decides": "Which device features the phone experience can rely on (push, contacts, biometrics, attestation, links), how many codebases the team carries, and whether the apps are in the stores.",
+      "concerns": [
+        "client-surfaces"
+      ],
+      "impact": {
+        "why": "Decides which device features the product can rely on (push, contacts, biometrics, attestation) and how many client codebases and release pipelines the team carries.",
+        "order": "Independent of the backend questions, but notifications, fraud signals and most views depend on it. It settles US4.",
+        "shapes": [
+          {
+            "area": "user experience",
+            "how": "Web apps lose reliable push on iOS, contact matching and biometrics; native adds wallet and NFC."
+          },
+          {
+            "area": "interfaces",
+            "how": "Store apps need versioned APIs that tolerate old app builds still in use."
+          },
+          {
+            "area": "operations",
+            "how": "Store apps add review and release pipelines; web ships continuously."
+          },
+          {
+            "area": "cost",
+            "how": "Fully native means three codebases; React Native shares most code across phones."
+          }
+        ],
+        "hedge": {
+          "fit": "partly",
+          "how": "Have every client, the web app included, call one general resource API with business rules behind it, so a client can be replaced without backend changes.",
+          "cost": "Thin clients still have to be rebuilt per platform, and device features cannot be hedged."
+        }
+      },
+      "default": "rn",
+      "assume": "React Native apps for iOS and Android, plus a React web app for claiming, history, sellers and the back office.",
+      "options": [
+        {
+          "id": "pwa",
+          "label": "Installable web app (React PWA)",
+          "when": "speed to launch outweighs contact matching, device attestation and reliable push on iOS",
+          "impact": "One codebase and no store review. Push on iOS only after Add to Home Screen, no contact matching, no device attestation for fraud scoring, and claim links open in the browser.",
+          "changes": [
+            "stories:need-push",
+            "stories:need-contacts",
+            "stories:need-integrity",
+            "stories:need-deeplinks",
+            "stories:need-background",
+            "summary:apps",
+            "summary:risk",
+            "backend:notify-svc",
+            "backend:ext-push",
+            "backend:risk-svc"
+          ],
+          "settles": {
+            "US4": "no_upload"
+          }
+        },
+        {
+          "id": "shell",
+          "label": "PWA in a thin native shell",
+          "when": "a good web app already exists and the missing device features are a short list",
+          "impact": "Store listings and device features through plugins, while the screens stay web code. Every new device feature is a plugin to find or write, and the keypad and feed run at web-view speed.",
+          "changes": [
+            "stories:need-camera",
+            "stories:need-tap",
+            "stories:need-install",
+            "summary:apps",
+            "backend:ext-push"
+          ]
+        },
+        {
+          "id": "rn",
+          "label": "React Native apps plus React web",
+          "when": "one team should ship iOS and Android with real device access and share domain code with the web",
+          "impact": "Push, contacts, biometrics, secure storage and attestation through maintained modules. Two store release pipelines plus the web app, with shared TypeScript for money formatting, validation and API clients.",
+          "changes": [
+            "stories:need-push",
+            "stories:need-contacts",
+            "stories:need-integrity",
+            "stories:need-biometrics",
+            "summary:apps",
+            "backend:ext-push"
+          ]
+        },
+        {
+          "id": "native",
+          "label": "Fully native apps plus web",
+          "when": "platform polish and same-day access to new OS features, such as tap to pay, justify two mobile teams",
+          "impact": "Every device feature at its best, including wallet and NFC. Three codebases and three teams to keep in feature parity, and nothing shared between the phone apps and the web.",
+          "changes": [
+            "stories:need-tap",
+            "stories:need-background",
+            "summary:apps",
+            "backend:ext-push"
+          ]
+        }
+      ],
+      "targets": [
+        "stories:platform",
+        "summary:apps",
+        "backend:ext-push"
+      ]
+    },
+    {
+      "id": "US2",
+      "category": "C",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 3,
+      "q": "How does someone prove it is them when signing in: a code to their phone, a password plus a code on new devices, or a passkey?",
+      "decides": "The sign-in and new-device screens, how exposed accounts are to SIM swaps, and what recovery has to fall back on.",
+      "default": "password_code",
+      "assume": "Password plus a one-time code on any new device, with face or fingerprint for everyday unlock.",
+      "options": [
+        {
+          "id": "phone_code",
+          "label": "Phone code only",
+          "when": "the lowest-friction sign-up matters most and accounts start with low limits",
+          "impact": "Fastest sign-up; a stolen phone number is a stolen account unless new devices are limited for a period.",
+          "changes": [
+            "stories:st-signup",
+            "stories:st-login",
+            "summary:identity",
+            "backend:auth",
+            "data-model:sessions"
+          ]
+        },
+        {
+          "id": "password_code",
+          "label": "Password plus a code on new devices",
+          "impact": "Two factors on every new device; one more field at sign-up and a password reset flow to support.",
+          "changes": [
+            "stories:st-login",
+            "stories:st-recovery",
+            "backend:auth",
+            "data-model:devices"
+          ]
+        },
+        {
+          "id": "passkey",
+          "label": "Passkey, with a phone code as fallback",
+          "when": "most users are on recent phones and phishing is the main threat",
+          "impact": "Phishing-resistant and password-free; recovery must handle people who lose every device holding the passkey.",
+          "changes": [
+            "stories:st-login",
+            "stories:st-recovery",
+            "stories:need-biometrics",
+            "backend:auth",
+            "data-model:devices"
+          ]
+        }
+      ],
+      "targets": [
+        "stories:st-signup",
+        "stories:st-login",
+        "summary:identity"
+      ]
+    },
+    {
+      "id": "US3",
+      "category": "C",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 3,
+      "q": "When someone loses their phone or changes number, how do they get back in, and what is paused while they do?",
+      "decides": "The recovery flow, how much support has to do by hand, and how exposed recovery is to account takeover.",
+      "default": "email_wait",
+      "assume": "Email link plus a code to the new number, then sending and cash-out paused for 24 hours.",
+      "options": [
+        {
+          "id": "email_wait",
+          "label": "Email plus new phone, then a cooling-off period",
+          "impact": "Self-service for most people; a takeover attempt is visible to the real owner during the pause.",
+          "changes": [
+            "stories:st-recovery"
+          ]
+        },
+        {
+          "id": "reverify",
+          "label": "Repeat the identity check with a photo ID and selfie",
+          "when": "takeovers are the main loss and users accept a slower recovery",
+          "impact": "Strong against takeover; needs the camera flow and fails for people without ID to hand.",
+          "changes": [
+            "stories:st-recovery",
+            "stories:need-camera",
+            "summary:kyc"
+          ]
+        },
+        {
+          "id": "support",
+          "label": "Support verifies by hand",
+          "impact": "No extra product flow; support carries every case and becomes the target for social engineering.",
+          "changes": [
+            "stories:st-recovery",
+            "summary:support"
+          ]
+        }
+      ],
+      "targets": [
+        "stories:st-recovery",
+        "summary:identity",
+        "summary:support"
+      ]
+    },
+    {
+      "id": "US4",
+      "category": "U",
+      "tier": "assumption",
+      "depends": [
+        {
+          "question": "US1"
+        }
+      ],
+      "kind": "question",
+      "importance": 3,
+      "q": "If people upload their contact book to find friends, what is kept about the people in it who never signed up?",
+      "decides": "Whether contact matching stores other people's numbers, which privacy rules apply, and whether invitations can use the graph later.",
+      "default": "hashed",
+      "assume": "Numbers are matched against existing accounts and nothing unmatched is kept.",
+      "options": [
+        {
+          "id": "hashed",
+          "label": "Match and keep nothing unmatched",
+          "impact": "Little personal data on non-users; no later invite targeting from the graph.",
+          "changes": [
+            "stories:st-contacts",
+            "stories:need-contacts",
+            "data-model:contacts"
+          ]
+        },
+        {
+          "id": "stored",
+          "label": "Keep the contact graph to invite people later",
+          "when": "invitations are the main growth loop",
+          "impact": "Powers invites and suggestions; holds data about people who never agreed to anything, with the notices and deletion duties that brings.",
+          "changes": [
+            "stories:st-contacts",
+            "summary:growth",
+            "data-model:contacts"
+          ]
+        },
+        {
+          "id": "no_upload",
+          "label": "No contact upload at all",
+          "impact": "No contacts permission and no data on non-users; finding friends relies on search and codes.",
+          "changes": [
+            "stories:st-contacts",
+            "stories:need-contacts",
+            "stories:v-search",
+            "data-model:contacts"
+          ]
+        }
+      ],
+      "targets": [
+        "stories:st-contacts",
+        "stories:need-contacts",
+        "summary:growth",
+        "data-model:contacts"
+      ]
+    },
+    {
+      "id": "US5",
+      "category": "S",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 3,
+      "q": "Are connections mutual friendships, one-way follows, or is there no friend graph at all?",
+      "decides": "The add and remove flows, who appears in the feed, and what 'friends only' visibility means.",
+      "default": "mutual",
+      "assume": "Mutual friendships: both people accept, and either can remove.",
+      "options": [
+        {
+          "id": "mutual",
+          "label": "Mutual friends",
+          "impact": "'Friends only' has a clear meaning; adding someone needs them to accept.",
+          "changes": [
+            "stories:st-add-friend",
+            "stories:st-remove-friend",
+            "summary:feed",
+            "data-model:friendships"
+          ]
+        },
+        {
+          "id": "follow",
+          "label": "One-way follows",
+          "when": "the public feed and creators matter more than privacy between friends",
+          "impact": "Faster to build an audience; 'friends only' needs a separate definition.",
+          "changes": [
+            "stories:st-add-friend",
+            "summary:feed",
+            "data-model:friendships"
+          ]
+        },
+        {
+          "id": "none",
+          "label": "No friend graph",
+          "impact": "Pay anyone by username or code; no friends-only visibility and no social feed.",
+          "changes": [
+            "stories:st-add-friend",
+            "stories:st-remove-friend",
+            "stories:st-feed",
+            "summary:feed",
+            "data-model:friendships",
+            "data-model:feed_items"
+          ]
+        }
+      ],
+      "targets": [
+        "stories:st-add-friend",
+        "stories:st-remove-friend",
+        "summary:feed",
+        "data-model:friendships"
+      ]
+    },
+    {
+      "id": "US6",
+      "category": "M",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 3,
+      "q": "Which messages must reach the user whatever their settings: receipts, security alerts, legal notices?",
+      "decides": "Which rows in notification settings are locked, which channels must be verified, and what happens when someone has turned push off.",
+      "default": "regulated",
+      "assume": "Receipts by email, security alerts by push and email, and legal notices are always sent; everything else can be turned off.",
+      "options": [
+        {
+          "id": "regulated",
+          "label": "Receipts, security and legal always on",
+          "impact": "A verified email is required before the first payment completes; settings show locked rows.",
+          "changes": [
+            "stories:st-email-receipt",
+            "stories:st-security-alert",
+            "stories:st-notif-prefs",
+            "summary:notify",
+            "backend:notify-svc",
+            "data-model:user_settings"
+          ]
+        },
+        {
+          "id": "all_optional",
+          "label": "Everything can be turned off",
+          "impact": "Simplest settings; risks breaching receipt rules and leaves takeovers unnoticed.",
+          "changes": [
+            "stories:st-notif-prefs",
+            "summary:notify",
+            "data-model:user_settings"
+          ]
+        }
+      ],
+      "targets": [
+        "stories:area-notify",
+        "stories:st-notif-prefs",
+        "summary:notify"
+      ]
+    },
+    {
+      "id": "US8",
+      "category": "S",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 3,
+      "q": "Where does a customer get help: chat inside the app, email tickets, or a phone line?",
+      "decides": "Whether the app embeds a support conversation, how support staff are scheduled, and how scams posing as support are countered.",
+      "default": "chat",
+      "assume": "In-app chat with the screen and payment attached, answered by people during the day and queued overnight.",
+      "options": [
+        {
+          "id": "chat",
+          "label": "In-app chat",
+          "impact": "Context arrives with the question; needs a chat surface in the app and staffing for live conversations.",
+          "changes": [
+            "stories:st-help",
+            "summary:support"
+          ]
+        },
+        {
+          "id": "tickets",
+          "label": "Email tickets from a help form",
+          "impact": "Cheaper to run; slower answers when someone has just paid a scammer.",
+          "changes": [
+            "stories:st-help",
+            "summary:support"
+          ]
+        },
+        {
+          "id": "phone",
+          "label": "Phone line",
+          "when": "older or less technical users are a large share",
+          "impact": "Most reassuring for worried customers; the line itself becomes a target for impersonation.",
+          "changes": [
+            "stories:st-help",
+            "summary:support"
+          ]
+        }
+      ],
+      "targets": [
+        "stories:st-help",
+        "summary:support"
+      ]
+    },
+    {
+      "id": "US9",
+      "category": "C",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 3,
+      "q": "What may a support agent see and do on a customer's account, and with what consent and audit?",
+      "decides": "The console's permissions, which actions need a second approver, and what the customer is shown about access to their account.",
+      "default": "read_logged",
+      "assume": "Agents see a masked, read-only view, every page is logged with a reason, and credits or unfreezes need a second approver.",
+      "options": [
+        {
+          "id": "read_logged",
+          "label": "Read-only, logged, actions need approval",
+          "impact": "Safe default; approvals add minutes to fixes that customers wait on.",
+          "changes": [
+            "stories:st-agent-lookup",
+            "stories:v-admin-user",
+            "summary:console"
+          ]
+        },
+        {
+          "id": "act",
+          "label": "Agents act directly within limits",
+          "when": "speed of resolution is the support team's main measure",
+          "impact": "Faster fixes; an insider or a compromised agent account can move money up to the limit.",
+          "changes": [
+            "stories:st-agent-lookup",
+            "summary:console"
+          ]
+        },
+        {
+          "id": "consent",
+          "label": "Access only with the customer's in-app consent",
+          "impact": "Strong privacy story; slows every case and fails when the customer is locked out.",
+          "changes": [
+            "stories:st-agent-lookup",
+            "stories:st-help"
+          ]
+        }
+      ],
+      "targets": [
+        "stories:st-agent-lookup",
+        "summary:console",
+        "summary:support",
+        "backend:console-svc"
+      ]
+    }
+  ]
+}

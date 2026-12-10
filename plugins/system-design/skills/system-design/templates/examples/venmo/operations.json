@@ -1,0 +1,3137 @@
+{
+  "events": [
+    {
+      "id": "ev-payment-created",
+      "name": "payment.created",
+      "what": "A user asked to move money and the orchestrator accepted the instruction.",
+      "producer": "Payments orchestrator",
+      "consumers": [
+        "Risk decision",
+        "Transaction monitoring",
+        "Analytics and experiments"
+      ],
+      "key": "payment_id",
+      "payload": [
+        "payment_id",
+        "idempotency_key",
+        "sender_id",
+        "receiver_id or invite_id",
+        "amount",
+        "currency",
+        "funding_source",
+        "device_id",
+        "created_at"
+      ],
+      "ordering": "Ordered per payment",
+      "delivery": "At least once; consumers dedupe on event id",
+      "retention": "30 days on the stream, then the archive",
+      "audit": true,
+      "pii": true,
+      "refs": [
+        "summary:pay",
+        "summary:stream"
+      ]
+    },
+    {
+      "id": "ev-payment-completed",
+      "name": "payment.completed",
+      "what": "The ledger posted the payment and the receiver can spend it.",
+      "producer": "Payments orchestrator",
+      "consumers": [
+        "Social feed",
+        "Notifications",
+        "Analytics and experiments",
+        "Transaction monitoring",
+        "Webhook delivery, once built (OP6)"
+      ],
+      "key": "payment_id",
+      "payload": [
+        "payment_id",
+        "ledger_transaction_id",
+        "sender_id",
+        "receiver_id",
+        "amount",
+        "currency",
+        "visibility",
+        "memo_ref",
+        "completed_at"
+      ],
+      "ordering": "Ordered per payment; after payment.created",
+      "delivery": "At least once; consumers dedupe on event id",
+      "retention": "30 days on the stream, then the archive",
+      "audit": true,
+      "pii": true,
+      "refs": [
+        "summary:pay",
+        "summary:feed",
+        "summary:notify"
+      ]
+    },
+    {
+      "id": "ev-payment-failed",
+      "name": "payment.failed",
+      "what": "The payment was declined or failed before any money moved.",
+      "producer": "Payments orchestrator",
+      "consumers": [
+        "Notifications",
+        "Analytics and experiments",
+        "Webhook delivery, once built (OP6)"
+      ],
+      "key": "payment_id",
+      "payload": [
+        "payment_id",
+        "reason_code",
+        "stage",
+        "retryable",
+        "failed_at"
+      ],
+      "ordering": "Ordered per payment",
+      "delivery": "At least once",
+      "retention": "30 days on the stream, then the archive",
+      "audit": true,
+      "pii": false,
+      "refs": [
+        "summary:pay"
+      ]
+    },
+    {
+      "id": "ev-payment-reversed",
+      "name": "payment.reversed",
+      "what": "A completed payment was undone by a reversing entry: a cancel, a support correction or a dispute outcome.",
+      "producer": "Payments orchestrator",
+      "consumers": [
+        "Social feed",
+        "Notifications",
+        "Disputes and cases",
+        "Compliance and tax reporting",
+        "Webhook delivery, once built (OP6)"
+      ],
+      "key": "payment_id",
+      "payload": [
+        "payment_id",
+        "reversal_transaction_id",
+        "reason_code",
+        "initiated_by",
+        "approved_by",
+        "reversed_at"
+      ],
+      "ordering": "Ordered per payment; after payment.completed",
+      "delivery": "At least once",
+      "retention": "30 days on the stream, then the archive",
+      "audit": true,
+      "pii": false,
+      "questions": [
+        "C1"
+      ],
+      "refs": [
+        "summary:pay",
+        "summary:ledger"
+      ]
+    },
+    {
+      "id": "ev-ledger-posted",
+      "name": "ledger.entry_posted",
+      "what": "One balanced journal was appended to the ledger. The single source every balance and report is rebuilt from.",
+      "producer": "Double-entry ledger",
+      "consumers": [
+        "Settlement and reconciliation",
+        "Compliance and tax reporting",
+        "Transaction monitoring"
+      ],
+      "key": "account_id",
+      "payload": [
+        "ledger_transaction_id",
+        "entries[account_id, direction, amount]",
+        "currency",
+        "account_version",
+        "reference_type",
+        "reference_id",
+        "posted_at"
+      ],
+      "ordering": "Strict per account, with a gap-free sequence number",
+      "delivery": "At least once from a transactional outbox; consumers apply by sequence and ignore repeats",
+      "retention": "Replayable for the full record-keeping period",
+      "audit": true,
+      "pii": false,
+      "constraint": "Ledger records must be kept for the regulatory retention period.",
+      "questions": [
+        "D1"
+      ],
+      "refs": [
+        "summary:ledger",
+        "summary:stream",
+        "summary:recon",
+        "backend:outbox",
+        "data-model:outbox_events"
+      ]
+    },
+    {
+      "id": "ev-funding-settled",
+      "name": "funding.settled",
+      "what": "A bank pull or card charge that funded a payment settled with the rail.",
+      "producer": "Funding and payout rails",
+      "consumers": [
+        "Double-entry ledger",
+        "Settlement and reconciliation",
+        "Risk decision"
+      ],
+      "key": "rail_transfer_id",
+      "payload": [
+        "rail_transfer_id",
+        "payment_id",
+        "rail",
+        "provider_reference",
+        "amount",
+        "settled_at"
+      ],
+      "ordering": "Ordered per funding id",
+      "delivery": "At least once; rail references dedupe",
+      "retention": "30 days on the stream, then the archive",
+      "audit": true,
+      "pii": false,
+      "refs": [
+        "summary:rails",
+        "summary:recon"
+      ]
+    },
+    {
+      "id": "ev-funding-returned",
+      "name": "funding.returned",
+      "what": "A bank pull came back after the fact: insufficient funds, closed account or unauthorised.",
+      "producer": "Funding and payout rails",
+      "consumers": [
+        "Double-entry ledger",
+        "Risk decision",
+        "Disputes and cases",
+        "Notifications"
+      ],
+      "key": "rail_transfer_id",
+      "payload": [
+        "rail_transfer_id",
+        "payment_id",
+        "return_code",
+        "amount",
+        "returned_at",
+        "user_exposure"
+      ],
+      "ordering": "Ordered per funding id; may arrive weeks after settlement",
+      "delivery": "At least once",
+      "retention": "30 days on the stream, then the archive",
+      "audit": true,
+      "pii": false,
+      "constraint": "Return codes and return windows are set by the bank-transfer network rules.",
+      "questions": [
+        "U2"
+      ],
+      "refs": [
+        "summary:rails",
+        "summary:recon",
+        "summary:processor"
+      ]
+    },
+    {
+      "id": "ev-payout-sent",
+      "name": "payout.sent",
+      "what": "A cash-out to a bank account or card was submitted to a rail.",
+      "producer": "Funding and payout rails",
+      "consumers": [
+        "Double-entry ledger",
+        "Notifications",
+        "Settlement and reconciliation",
+        "Webhook delivery, once built (OP6)"
+      ],
+      "key": "rail_transfer_id",
+      "payload": [
+        "rail_transfer_id",
+        "user_id",
+        "rail",
+        "speed",
+        "amount",
+        "fee",
+        "provider_reference",
+        "sent_at"
+      ],
+      "ordering": "Ordered per payout",
+      "delivery": "At least once; the rail idempotency reference makes resubmission safe",
+      "retention": "30 days on the stream, then the archive",
+      "audit": true,
+      "pii": false,
+      "questions": [
+        "C3"
+      ],
+      "refs": [
+        "summary:rails",
+        "summary:wallet"
+      ]
+    },
+    {
+      "id": "ev-kyc-decided",
+      "name": "identity.verification_decided",
+      "what": "An identity check finished: approved, rejected or sent to manual review.",
+      "producer": "Identity and onboarding",
+      "consumers": [
+        "Limits and fees",
+        "Risk decision",
+        "Notifications"
+      ],
+      "key": "user_id",
+      "payload": [
+        "user_id",
+        "level",
+        "outcome",
+        "vendor_reference",
+        "reviewer_id",
+        "decided_at"
+      ],
+      "ordering": "Ordered per user",
+      "delivery": "At least once",
+      "retention": "30 days on the stream; the decision record is kept with the audit trail",
+      "audit": true,
+      "pii": true,
+      "questions": [
+        "M3"
+      ],
+      "refs": [
+        "summary:identity",
+        "summary:kyc",
+        "summary:limits"
+      ]
+    },
+    {
+      "id": "ev-screening-match",
+      "name": "screening.match_found",
+      "what": "A user or counterparty matched a sanctions or watchlist entry, at onboarding, on a payment, or when the list changed.",
+      "producer": "Risk decision",
+      "consumers": [
+        "Disputes and cases",
+        "Payments orchestrator"
+      ],
+      "key": "subject_id",
+      "payload": [
+        "subject_id",
+        "list_name",
+        "list_version",
+        "match_score",
+        "payment_id",
+        "found_at"
+      ],
+      "ordering": "Ordered per subject",
+      "delivery": "At least once; the payment hold does not wait for the event",
+      "retention": "Kept with the case record",
+      "audit": true,
+      "pii": true,
+      "constraint": "Sanctions screening is mandatory; only how and when is ours to decide.",
+      "questions": [
+        "M5"
+      ],
+      "refs": [
+        "summary:sanctions",
+        "summary:risk",
+        "summary:monitor"
+      ]
+    },
+    {
+      "id": "ev-account-restricted",
+      "name": "account.restricted",
+      "what": "An account was frozen, limited or released by risk, compliance or a court order.",
+      "producer": "Back-office console",
+      "consumers": [
+        "Payments orchestrator",
+        "Limits and fees",
+        "Notifications",
+        "Back-office console"
+      ],
+      "key": "user_id",
+      "payload": [
+        "user_id",
+        "restriction",
+        "reason_code",
+        "actor_id",
+        "approved_by",
+        "effective_at"
+      ],
+      "ordering": "Ordered per user",
+      "delivery": "At least once; the payment path reads restrictions from the store, not the stream",
+      "retention": "30 days on the stream; the restriction history is kept with the audit trail",
+      "audit": true,
+      "pii": false,
+      "refs": [
+        "summary:console",
+        "summary:analyst"
+      ]
+    },
+    {
+      "id": "ev-dispute-opened",
+      "name": "dispute.opened",
+      "what": "A user claimed an error or an unauthorised payment, or a card network opened a chargeback.",
+      "producer": "Disputes and cases",
+      "consumers": [
+        "Double-entry ledger",
+        "Notifications",
+        "Compliance and tax reporting",
+        "Webhook delivery, once built (OP6)"
+      ],
+      "key": "case_id",
+      "payload": [
+        "case_id",
+        "payment_id",
+        "claim_type",
+        "amount",
+        "reported_at",
+        "deadline_at"
+      ],
+      "ordering": "Ordered per case",
+      "delivery": "At least once",
+      "retention": "Kept with the case record",
+      "audit": true,
+      "pii": false,
+      "constraint": "Consumer-protection and card-network rules set the investigation deadlines.",
+      "questions": [
+        "C5",
+        "U5"
+      ],
+      "refs": [
+        "summary:disputes"
+      ]
+    },
+    {
+      "id": "ev-request-created",
+      "name": "request.created",
+      "what": "A user asked someone else to pay them, or split a bill.",
+      "producer": "Requests, splits, scheduled",
+      "consumers": [
+        "Notifications",
+        "Social feed",
+        "Analytics and experiments"
+      ],
+      "key": "request_id",
+      "payload": [
+        "request_id",
+        "requester_id",
+        "payer_ids",
+        "amount",
+        "memo_ref",
+        "expires_at"
+      ],
+      "ordering": "Ordered per request",
+      "delivery": "At least once",
+      "retention": "7 days",
+      "audit": false,
+      "pii": true,
+      "questions": [
+        "S5"
+      ],
+      "refs": [
+        "summary:requests"
+      ]
+    },
+    {
+      "id": "ev-policy-changed",
+      "name": "policy.changed",
+      "what": "A limit, fee, hold period or risk threshold changed after approval.",
+      "producer": "Policy and configuration",
+      "consumers": [
+        "Limits and fees",
+        "Risk decision",
+        "Analytics and experiments"
+      ],
+      "key": "policy_key",
+      "payload": [
+        "policy_key",
+        "version",
+        "previous_version",
+        "changed_by",
+        "approved_by",
+        "effective_at"
+      ],
+      "ordering": "Ordered per policy key, by version",
+      "delivery": "At least once; caches refresh to the newest version, never an older one",
+      "retention": "Kept with the audit trail",
+      "audit": true,
+      "pii": false,
+      "questions": [
+        "K1",
+        "K2"
+      ],
+      "refs": [
+        "summary:policy",
+        "summary:limits"
+      ]
+    },
+    {
+      "id": "ev-user-signed-up",
+      "name": "user.signed_up",
+      "what": "A new account exists, possibly by claiming a payment sent before sign-up.",
+      "producer": "Identity and onboarding",
+      "consumers": [
+        "Growth and invites",
+        "Analytics and experiments",
+        "Notifications"
+      ],
+      "key": "user_id",
+      "payload": [
+        "user_id",
+        "channel",
+        "invite_id",
+        "claimed_payment_ids",
+        "signed_up_at"
+      ],
+      "ordering": "Ordered per user",
+      "delivery": "At least once",
+      "retention": "7 days",
+      "audit": false,
+      "pii": true,
+      "refs": [
+        "summary:identity",
+        "summary:growth"
+      ]
+    },
+    {
+      "id": "ev-device-added",
+      "name": "auth.device_added",
+      "what": "A new phone or browser signed in to an account.",
+      "producer": "Identity and onboarding",
+      "consumers": [
+        "Risk decision",
+        "Notifications"
+      ],
+      "key": "user_id",
+      "payload": [
+        "user_id",
+        "device_id",
+        "platform",
+        "ip_region",
+        "step_up_passed",
+        "added_at"
+      ],
+      "ordering": "Ordered per user",
+      "delivery": "At least once",
+      "retention": "30 days on the stream; sign-in history is kept with the audit trail",
+      "audit": true,
+      "pii": true,
+      "refs": [
+        "summary:identity",
+        "summary:risk"
+      ]
+    }
+  ],
+  "webhooks": {
+    "policy": [
+      {
+        "id": "wh-signing",
+        "label": "Signing",
+        "rule": "Every delivery is signed over a timestamp and the raw body with a per-endpoint secret.",
+        "detail": "Two secrets can be active at once so a receiver can rotate without missing deliveries. Receivers reject anything older than five minutes to stop replays by an attacker."
+      },
+      {
+        "id": "wh-retries",
+        "label": "Retries",
+        "rule": "Exponential backoff for up to three days, then the endpoint is paused and its owner is told.",
+        "detail": "Only a 2xx response counts as delivered. Each attempt has a short timeout so a slow receiver cannot hold delivery workers."
+      },
+      {
+        "id": "wh-replay",
+        "label": "Replay",
+        "rule": "Receivers can replay one event or a time range from the last 30 days.",
+        "detail": "Replay re-sends the original event id, so a receiver that dedupes on it stays correct."
+      },
+      {
+        "id": "wh-ordering",
+        "label": "Ordering and payload",
+        "rule": "No ordering promise. Payloads carry ids, a sequence and a timestamp; receivers fetch current state from the API.",
+        "detail": "Thin payloads keep personal data out of third-party logs and make out-of-order arrival harmless."
+      },
+      {
+        "id": "wh-endpoints",
+        "label": "Endpoint safety",
+        "rule": "HTTPS only, verified ownership, and no private or internal addresses.",
+        "detail": "Delivery runs from an isolated egress pool so a receiver URL cannot reach internal services."
+      }
+    ],
+    "exposed": [
+      {
+        "id": "wh-payment-completed",
+        "event": "ev-payment-completed",
+        "audience": "Business accounts and platform partners",
+        "note": "The receipt a seller fulfils an order from."
+      },
+      {
+        "id": "wh-payment-failed",
+        "event": "ev-payment-failed",
+        "audience": "Business accounts",
+        "note": "Lets a checkout show a retry."
+      },
+      {
+        "id": "wh-payment-reversed",
+        "event": "ev-payment-reversed",
+        "audience": "Business accounts and platform partners",
+        "note": "Refunds and corrections the seller must account for."
+      },
+      {
+        "id": "wh-dispute-opened",
+        "event": "ev-dispute-opened",
+        "audience": "Business accounts",
+        "note": "Starts the seller's response clock."
+      },
+      {
+        "id": "wh-payout-sent",
+        "event": "ev-payout-sent",
+        "audience": "Business accounts",
+        "note": "Lets a seller match bank deposits."
+      }
+    ]
+  },
+  "audit": {
+    "id": "audit-trail",
+    "label": "Audit trail",
+    "what": "One append-only record of who did what to what, when and from where, for every user action that moves money and every staff action that touches an account.",
+    "fields": [
+      {
+        "name": "actor",
+        "why": "User, staff member or service, with role at the time of the action"
+      },
+      {
+        "name": "action",
+        "why": "A fixed verb from a catalogue, never free text"
+      },
+      {
+        "name": "target",
+        "why": "Type and id of what was acted on"
+      },
+      {
+        "name": "before and after",
+        "why": "The changed values, with sensitive fields masked"
+      },
+      {
+        "name": "reason",
+        "why": "Reason code and ticket or case id for staff actions"
+      },
+      {
+        "name": "approval",
+        "why": "Second approver and approval time where two-person control applies"
+      },
+      {
+        "name": "when",
+        "why": "Server time from a synchronised clock, plus the client time as reported"
+      },
+      {
+        "name": "from where",
+        "why": "IP, device, session and request or trace id"
+      }
+    ],
+    "immutability": "Written through the same transactional outbox as the change it records, into a store the services can append to but not update or delete. Each partition is hash-chained and the chain heads are checkpointed daily, so tampering shows.",
+    "retention": "Kept for the longest applicable record-keeping period, with a retention lock. Personal fields are tokenised so a deletion request can be honoured without breaking the chain.",
+    "access": "Read through a search tool with its own role. Reading suspicious-activity cases is restricted further, and every read of the audit trail is itself audited.",
+    "questions": [
+      "DM11",
+      "U6"
+    ],
+    "refs": [
+      "summary:console",
+      "summary:reporting",
+      "backend:audit-store",
+      "data-model:audit_log"
+    ],
+    "actions": [
+      {
+        "id": "au-payment-instruction",
+        "action": "Payment instructed, cancelled or claimed",
+        "actor": "User",
+        "captures": "Device, IP, session, idempotency key, amount, counterparty",
+        "control": "Step-up authentication above risk thresholds",
+        "severity": "high",
+        "refs": [
+          "summary:pay"
+        ]
+      },
+      {
+        "id": "au-sign-in",
+        "action": "Sign-in, new device, password or second-factor change",
+        "actor": "User",
+        "captures": "Device, IP region, step-up result",
+        "control": "Notification to the user on every new device",
+        "severity": "high",
+        "refs": [
+          "summary:identity"
+        ]
+      },
+      {
+        "id": "au-ledger-adjustment",
+        "action": "Manual ledger correction or reversal",
+        "actor": "Finance operations",
+        "captures": "Journal, reason code, ticket, before and after balances",
+        "control": "Two-person approval; reversing entries only",
+        "severity": "critical",
+        "questions": [],
+        "refs": [
+          "summary:ledger",
+          "summary:finops"
+        ]
+      },
+      {
+        "id": "au-account-restriction",
+        "action": "Account frozen, limited or released",
+        "actor": "Risk and compliance, support",
+        "captures": "Restriction, reason, case id, court order reference",
+        "control": "Release requires a second person when the freeze came from compliance",
+        "severity": "critical",
+        "refs": [
+          "summary:analyst",
+          "summary:support"
+        ]
+      },
+      {
+        "id": "au-policy-change",
+        "action": "Limit, fee, hold or threshold changed",
+        "actor": "Risk and finance staff",
+        "captures": "Policy key, old and new version, effective time",
+        "control": "Two-person approval and a staged rollout",
+        "severity": "critical",
+        "questions": [
+          "K2"
+        ],
+        "refs": [
+          "summary:policy"
+        ]
+      },
+      {
+        "id": "au-kyc-override",
+        "action": "Identity decision made or overridden by hand",
+        "actor": "Risk and compliance",
+        "captures": "User, tier, evidence reviewed, reviewer",
+        "control": "Reviewer cannot approve their own escalation",
+        "severity": "high",
+        "refs": [
+          "summary:identity",
+          "summary:kyc"
+        ]
+      },
+      {
+        "id": "au-case-decision",
+        "action": "Monitoring case closed, escalated or filed as a suspicious-activity report",
+        "actor": "Risk and compliance",
+        "captures": "Case, decision, filing reference, deadline met",
+        "control": "Restricted visibility; filing never shown to the subject",
+        "severity": "critical",
+        "refs": [
+          "summary:monitor",
+          "summary:analyst"
+        ]
+      },
+      {
+        "id": "au-sensitive-view",
+        "action": "Staff viewed full identity or bank details",
+        "actor": "Support, risk",
+        "captures": "Fields revealed, case or ticket id",
+        "control": "Masked by default; reveal needs a reason",
+        "severity": "high",
+        "refs": [
+          "summary:console"
+        ]
+      },
+      {
+        "id": "au-role-grant",
+        "action": "Staff role granted or removed",
+        "actor": "Administrators",
+        "captures": "Role, grantee, approver",
+        "control": "Quarterly access review",
+        "severity": "high",
+        "refs": [
+          "summary:console"
+        ]
+      },
+      {
+        "id": "au-prod-access",
+        "action": "Break-glass production access, deploy approval, kill switch pulled",
+        "actor": "Engineers",
+        "captures": "Reason, incident id, commands or switch state",
+        "control": "Time-boxed access, reviewed after every use",
+        "severity": "critical",
+        "refs": [
+          "summary:policy"
+        ]
+      },
+      {
+        "id": "au-data-request",
+        "action": "Data export, deletion request or regulator production",
+        "actor": "Support, compliance",
+        "captures": "Subject, scope, legal basis, fulfilment time",
+        "control": "Deletion keeps records the law requires",
+        "severity": "medium",
+        "questions": [
+          "U6"
+        ],
+        "refs": [
+          "summary:reporting"
+        ]
+      }
+    ]
+  },
+  "regimes": [
+    {
+      "id": "reg-licensing",
+      "name": "Money transmission licensing",
+      "area": "Licensing",
+      "applies": "Holding or moving customer money as a business. Whether we need our own licences or operate under a partner bank depends on the structure.",
+      "forces": [
+        "Customer funds safeguarded and reconciled every day",
+        "Records producible for examiners on request",
+        "Complaint handling and change control a regulator can inspect"
+      ],
+      "questions": [
+        "M1",
+        "M2"
+      ],
+      "refs": [
+        "summary:bank",
+        "summary:regulators"
+      ]
+    },
+    {
+      "id": "reg-aml",
+      "name": "Anti-money-laundering and know-your-customer",
+      "area": "Financial crime",
+      "applies": "Any money transmitter, and any programme run under a partner bank's oversight.",
+      "forces": [
+        "Identity verified before limits rise",
+        "Transactions monitored over time, not just one by one",
+        "Suspicious activity reported within a deadline, confidentially",
+        "Records kept for years"
+      ],
+      "constraint": "Anti-money-laundering obligations apply whoever holds the licence.",
+      "questions": [
+        "M3",
+        "M6"
+      ],
+      "refs": [
+        "summary:monitor",
+        "summary:identity",
+        "summary:kyc"
+      ]
+    },
+    {
+      "id": "reg-sanctions",
+      "name": "Sanctions screening",
+      "area": "Financial crime",
+      "applies": "Every user and every counterparty, at onboarding, on payment, and when the lists change.",
+      "forces": [
+        "Screening before money moves to a match",
+        "Rescreening the whole base when a list changes",
+        "Blocked funds held and reported"
+      ],
+      "constraint": "Screening is mandatory; only how and when is ours to decide.",
+      "questions": [
+        "M5"
+      ],
+      "refs": [
+        "summary:sanctions",
+        "summary:risk"
+      ]
+    },
+    {
+      "id": "reg-pci",
+      "name": "Payment card data security standard",
+      "area": "Security",
+      "applies": "Any system that stores, processes or transmits card numbers. Scope shrinks to almost nothing if a processor tokenises cards.",
+      "forces": [
+        "Card numbers never in our logs, events or analytics",
+        "Segmented scope with its own access and change control",
+        "Annual assessment of whatever stays in scope"
+      ],
+      "constraint": "Card networks require it of anyone who handles card data.",
+      "questions": [
+        "T4",
+        "S3"
+      ],
+      "refs": [
+        "summary:processor"
+      ]
+    },
+    {
+      "id": "reg-rails",
+      "name": "Bank-transfer and card network rules",
+      "area": "Payment rails",
+      "applies": "Every pull from or push to a bank account or card.",
+      "forces": [
+        "Authorisation evidence kept for every bank debit",
+        "Accounts validated the first time they are used for an internet-initiated debit",
+        "Returns and chargebacks handled within the network's windows",
+        "Return and dispute rates kept under network thresholds"
+      ],
+      "constraint": "Each rail has its own speed, cost, cut-offs, return rules and security requirements.",
+      "questions": [
+        "U2",
+        "U5"
+      ],
+      "refs": [
+        "summary:processor",
+        "summary:rails"
+      ]
+    },
+    {
+      "id": "reg-consumer",
+      "name": "Consumer protection and error resolution",
+      "area": "Consumer protection",
+      "applies": "Electronic transfers to and from consumer accounts. Stored-balance products may count as prepaid accounts, with extra disclosure duties.",
+      "forces": [
+        "Error and unauthorised-payment claims investigated within deadlines",
+        "Provisional credit when an investigation runs long",
+        "User liability limited by when the user reported",
+        "Receipts and disclosures for transfers"
+      ],
+      "constraint": "Consumer-protection rules set the deadlines and who is out of pocket.",
+      "questions": [
+        "C5",
+        "M4",
+        "OP11"
+      ],
+      "refs": [
+        "summary:disputes"
+      ]
+    },
+    {
+      "id": "reg-privacy",
+      "name": "Financial privacy, data protection and breach notification",
+      "area": "Privacy",
+      "applies": "Personal and financial data about users. Which laws apply depends on where users live.",
+      "forces": [
+        "A privacy notice and limits on sharing",
+        "A written security programme with access control and monitoring",
+        "Deletion and access requests honoured where the law allows",
+        "Breach notification within deadlines that vary by jurisdiction"
+      ],
+      "questions": [
+        "U6",
+        "M2",
+        "OP9"
+      ],
+      "refs": [
+        "summary:reporting",
+        "summary:analytics"
+      ]
+    },
+    {
+      "id": "reg-property",
+      "name": "Unclaimed property and tax information reporting",
+      "area": "Reporting",
+      "applies": "Dormant balances, and payments received for goods and services.",
+      "forces": [
+        "Dormant balances tracked, reported and handed over on schedule",
+        "Payment-for-goods volumes reported for tax once business payments exist"
+      ],
+      "questions": [
+        "U3",
+        "M6",
+        "S1"
+      ],
+      "refs": [
+        "summary:reporting",
+        "summary:scheduler"
+      ]
+    }
+  ],
+  "obligations": [
+    {
+      "id": "ob-cip",
+      "regime": "reg-aml",
+      "label": "Verify identity before limits rise",
+      "forces": "Every account has a verification tier, and the payment path checks it before each send and cash-out.",
+      "control": "Tiered verification in identity and onboarding; limits read the tier on every payment; each decision is an audited event.",
+      "constraint": "Identity verification is required before the regulated thresholds.",
+      "questions": [
+        "M3"
+      ],
+      "refs": [
+        "summary:identity",
+        "summary:limits",
+        "operations:ev-kyc-decided",
+        "operations:au-kyc-override"
+      ]
+    },
+    {
+      "id": "ob-monitoring",
+      "regime": "reg-aml",
+      "label": "Monitor transactions over time",
+      "forces": "Patterns across many payments and accounts must be visible, so the full payment history feeds a monitoring pipeline.",
+      "control": "Monitoring consumes the ledger and payment events, opens cases, and feeds the case queue.",
+      "constraint": "Anti-money-laundering obligations apply whoever holds the licence.",
+      "questions": [
+        "M5"
+      ],
+      "refs": [
+        "summary:monitor",
+        "operations:ev-ledger-posted",
+        "operations:ev-payment-completed"
+      ]
+    },
+    {
+      "id": "ob-sar",
+      "regime": "reg-aml",
+      "label": "Report suspicious activity on time, confidentially",
+      "forces": "Cases carry a filing deadline from the moment of detection, and the subject must never learn a report was filed.",
+      "control": "Case deadlines with alerts before they lapse; restricted case visibility; filings recorded in the audit trail.",
+      "constraint": "Filing deadlines and confidentiality are set by law.",
+      "questions": [
+        "M6"
+      ],
+      "refs": [
+        "summary:analyst",
+        "operations:au-case-decision",
+        "operations:al-case-deadline"
+      ]
+    },
+    {
+      "id": "ob-records",
+      "regime": "reg-aml",
+      "label": "Keep transaction records for years",
+      "forces": "Ledger journals, payment instructions and identity evidence outlive account closure and deletion requests.",
+      "control": "Ledger replayable for the retention period; audit trail under retention lock; personal data tokenised apart from ledger records.",
+      "constraint": "Record-keeping periods are fixed by law.",
+      "questions": [
+        "U6",
+        "M6"
+      ],
+      "refs": [
+        "summary:ledger",
+        "summary:reporting",
+        "operations:audit-trail"
+      ]
+    },
+    {
+      "id": "ob-screening",
+      "regime": "reg-sanctions",
+      "label": "Screen users and counterparties, and rescreen on list changes",
+      "forces": "A screening call sits before money moves to a new counterparty, and the whole user base is rescreened when a list is updated.",
+      "control": "Synchronous screening in the payment path with a hold when the vendor is down; a rescreen job on every list update.",
+      "constraint": "Screening is mandatory; only how and when is ours to decide.",
+      "questions": [
+        "M5"
+      ],
+      "refs": [
+        "summary:sanctions",
+        "operations:cp-screening",
+        "operations:al-screening-down",
+        "operations:ev-screening-match"
+      ]
+    },
+    {
+      "id": "ob-safeguarding",
+      "regime": "reg-licensing",
+      "label": "Safeguard customer funds and prove it daily",
+      "forces": "The total of customer balances in our ledger must equal the money held for customers at the bank, every day.",
+      "control": "Daily three-way reconciliation of ledger, bank statement and rail files, with a break queue and a payout hold on unexplained breaks.",
+      "questions": [
+        "U1",
+        "M1",
+        "OP10"
+      ],
+      "refs": [
+        "summary:recon",
+        "summary:bank",
+        "operations:al-recon-break",
+        "operations:pb-recon-break"
+      ]
+    },
+    {
+      "id": "ob-exam",
+      "regime": "reg-licensing",
+      "label": "Produce records for examiners and the partner bank",
+      "forces": "Any payment, account or staff action must be retrievable with its full history within days, not weeks.",
+      "control": "Audit trail search, ledger replay and standard report exports owned by compliance.",
+      "questions": [
+        "M1",
+        "M2"
+      ],
+      "refs": [
+        "summary:reporting",
+        "operations:audit-trail"
+      ]
+    },
+    {
+      "id": "ob-change-control",
+      "regime": "reg-licensing",
+      "label": "Controlled, reviewable change to money-moving code",
+      "forces": "Every change to critical paths is reviewed, approved and traceable from commit to production.",
+      "control": "Code owners and two reviewers on critical paths, signed artifacts, deploy approvals recorded in the audit trail.",
+      "questions": [
+        "OP4",
+        "T4"
+      ],
+      "refs": [
+        "operations:ci-owners",
+        "operations:ci-provenance",
+        "operations:gate-staging",
+        "operations:au-prod-access"
+      ]
+    },
+    {
+      "id": "ob-card-scope",
+      "regime": "reg-pci",
+      "label": "Keep card numbers out of our systems",
+      "forces": "Cards are captured by the processor's client components and only tokens reach our services.",
+      "control": "Processor tokenisation; card-number patterns blocked by log redaction and secret scanning in CI.",
+      "constraint": "Card networks require it of anyone who handles card data.",
+      "questions": [
+        "T4",
+        "S3"
+      ],
+      "refs": [
+        "summary:processor",
+        "operations:ci-secrets",
+        "operations:tl-logs"
+      ]
+    },
+    {
+      "id": "ob-debit-auth",
+      "regime": "reg-rails",
+      "label": "Keep authorisation evidence and validate accounts",
+      "forces": "Linking a bank stores what the user agreed to, when and how; a new account is validated before the first internet-initiated debit.",
+      "control": "Bank link flow records consent text version, time and device in the audit trail; account validation through the bank-link vendor.",
+      "constraint": "Set by the bank-transfer network rules.",
+      "refs": [
+        "summary:rails",
+        "operations:au-payment-instruction"
+      ]
+    },
+    {
+      "id": "ob-returns",
+      "regime": "reg-rails",
+      "label": "Handle returns within the windows and watch the return rate",
+      "forces": "Returns arrive days or weeks after settlement and must post reversing entries, recover from the user, and count toward network thresholds.",
+      "control": "Return processing from rail files; return-rate alert by return code; holds tuned by risk.",
+      "constraint": "Return codes and windows are set by the network.",
+      "questions": [
+        "U2"
+      ],
+      "refs": [
+        "summary:recon",
+        "operations:ev-funding-returned",
+        "operations:al-return-rate"
+      ]
+    },
+    {
+      "id": "ob-chargebacks",
+      "regime": "reg-rails",
+      "label": "Answer chargebacks within the network's timeframes",
+      "forces": "Card-funded payments can be pulled back months later; each needs evidence assembled before a deadline.",
+      "control": "Dispute cases with network deadlines and evidence packs built from the audit trail.",
+      "constraint": "Card network rules set the timeframes.",
+      "questions": [
+        "U5",
+        "S3"
+      ],
+      "refs": [
+        "summary:disputes",
+        "operations:ev-dispute-opened"
+      ]
+    },
+    {
+      "id": "ob-error-resolution",
+      "regime": "reg-consumer",
+      "label": "Investigate error claims within deadlines",
+      "forces": "A claim starts a clock. Provisional credit may be owed if the investigation runs long, so cases carry deadlines and the ledger supports provisional entries.",
+      "control": "Case timers with alerts; provisional credit as its own ledger entry type; outcome notices to the user.",
+      "constraint": "Consumer-protection rules set the deadlines.",
+      "questions": [
+        "C5"
+      ],
+      "refs": [
+        "summary:disputes",
+        "summary:ledger",
+        "operations:al-case-deadline",
+        "operations:pb-case-backlog"
+      ]
+    },
+    {
+      "id": "ob-liability",
+      "regime": "reg-consumer",
+      "label": "Limit user liability for unauthorised payments",
+      "forces": "The time a user reports a lost device or an unauthorised payment decides who bears the loss, so the report time is captured exactly.",
+      "control": "Report timestamps in the audit trail; account-takeover playbook; loss accounting by cause.",
+      "questions": [
+        "M4"
+      ],
+      "refs": [
+        "summary:disputes",
+        "operations:pb-ato",
+        "operations:au-sign-in"
+      ]
+    },
+    {
+      "id": "ob-disclosures",
+      "regime": "reg-consumer",
+      "label": "Receipts and disclosures for transfers and balances",
+      "forces": "Fees, limits and timing must be disclosed before a transfer, with a receipt after. If the balance is a prepaid account, more disclosures apply.",
+      "control": "Disclosure text versioned with policy, receipts from the payment.completed event.",
+      "questions": [
+        "OP11"
+      ],
+      "refs": [
+        "summary:apps",
+        "summary:notify",
+        "operations:ev-payment-completed"
+      ]
+    },
+    {
+      "id": "ob-privacy",
+      "regime": "reg-privacy",
+      "label": "Honour privacy notices, access and deletion requests",
+      "forces": "Personal data lives apart from the ledger so it can be exported or deleted while financial records stay.",
+      "control": "Personal data tokenised in a separate store; deletion jobs that leave required records; requests audited.",
+      "questions": [
+        "U6"
+      ],
+      "refs": [
+        "summary:reporting",
+        "operations:au-data-request"
+      ]
+    },
+    {
+      "id": "ob-security-programme",
+      "regime": "reg-privacy",
+      "label": "Run a written security programme",
+      "forces": "Least-privilege staff access, logged and reviewed; encryption of personal data; vendor oversight.",
+      "control": "Masked staff views with reveal reasons, quarterly access reviews, audit of every sensitive view.",
+      "questions": [
+        "K2"
+      ],
+      "refs": [
+        "summary:console",
+        "operations:au-sensitive-view",
+        "operations:au-role-grant"
+      ]
+    },
+    {
+      "id": "ob-breach",
+      "regime": "reg-privacy",
+      "label": "Notify users, regulators and the partner bank after a breach",
+      "forces": "Deadlines vary by jurisdiction and contract, so the breach playbook needs a decision log from the first hour.",
+      "control": "Data-breach playbook with legal and compliance on the first call.",
+      "questions": [
+        "OP9",
+        "M2"
+      ],
+      "refs": [
+        "summary:regulators",
+        "operations:pb-data-breach"
+      ]
+    },
+    {
+      "id": "ob-dormant",
+      "regime": "reg-property",
+      "label": "Report and hand over dormant balances",
+      "forces": "A scheduled job finds balances with no activity, contacts the user, and reports them on the schedule the law sets.",
+      "control": "Dormancy sweep in the scheduler with ledger entries for every transfer out.",
+      "questions": [
+        "U3"
+      ],
+      "refs": [
+        "summary:scheduler",
+        "summary:wallet"
+      ]
+    }
+  ],
+  "telemetry": [
+    {
+      "id": "tl-logs",
+      "kind": "logs",
+      "label": "Structured logs",
+      "what": "One JSON line per event with service, request id, trace id, user or payment id, and outcome.",
+      "rules": [
+        "Redaction at the logger: no card numbers, bank account numbers, government ids or secrets",
+        "Money amounts and ids are allowed; names and contacts are not",
+        "Errors log the cause chain, not the payload"
+      ],
+      "retention": "30 days searchable, one year archived"
+    },
+    {
+      "id": "tl-metrics",
+      "kind": "metrics",
+      "label": "Service and business metrics",
+      "what": "Rate, errors and duration for every service and dependency, plus money metrics: payments per minute, success by rail, holds, returns, reconciliation breaks.",
+      "rules": [
+        "No user or payment ids as labels",
+        "Every rail and partner call has its own latency and error series",
+        "Business metrics come from the ledger and events, not from logs"
+      ],
+      "retention": "15 months, downsampled after 30 days"
+    },
+    {
+      "id": "tl-traces",
+      "kind": "traces",
+      "label": "Distributed traces",
+      "what": "One trace from the app through gateway, orchestrator, risk, ledger and the rail call.",
+      "rules": [
+        "Every error and every slow request kept; the rest sampled",
+        "The idempotency key is a hashed attribute so retries join up",
+        "Async hops carry the trace context in event headers"
+      ],
+      "retention": "14 days"
+    },
+    {
+      "id": "tl-synthetics",
+      "kind": "synthetics",
+      "label": "Synthetic payments",
+      "what": "Test accounts send real small payments end to end in production every minute, on each rail.",
+      "rules": [
+        "Synthetic accounts are flagged and excluded from business metrics",
+        "Failures page like real ones"
+      ],
+      "retention": "15 months"
+    }
+  ],
+  "slos": [
+    {
+      "id": "slo-payment-success",
+      "name": "Payment success",
+      "sli": "Accepted payment submissions that complete, excluding user errors and risk declines",
+      "objective": "99.95%",
+      "window": "28 days",
+      "budget": "When the budget is spent, only fixes and rollbacks ship to the payment path until it recovers.",
+      "questions": [
+        "OP5"
+      ],
+      "refs": [
+        "summary:pay"
+      ]
+    },
+    {
+      "id": "slo-payment-latency",
+      "name": "Send latency",
+      "sli": "Time from submit to the sender seeing success",
+      "objective": "99% under 2 s",
+      "window": "28 days",
+      "budget": "Spent budget opens a performance review of the payment path.",
+      "refs": [
+        "summary:pay",
+        "summary:gateway"
+      ]
+    },
+    {
+      "id": "slo-ledger-integrity",
+      "name": "Ledger integrity",
+      "sli": "Journals that balance, and balances that match a replay of the ledger",
+      "objective": "100%",
+      "window": "Continuous",
+      "budget": "No budget. Any breach is an incident.",
+      "constraint": "Customer funds must be safeguarded and reconciled.",
+      "refs": [
+        "summary:ledger",
+        "summary:wallet"
+      ]
+    },
+    {
+      "id": "slo-balance-freshness",
+      "name": "Receiver balance freshness",
+      "sli": "Time from a ledger posting to the receiver's app showing the new balance",
+      "objective": "99% under 5 s",
+      "window": "28 days",
+      "budget": "Spent budget prioritises read-replica, stream and push work.",
+      "questions": [
+        "P5"
+      ],
+      "refs": [
+        "summary:wallet",
+        "summary:stream"
+      ]
+    },
+    {
+      "id": "slo-payout-cutoff",
+      "name": "Payouts before cut-off",
+      "sli": "Standard payouts submitted to the rail before that day's cut-off",
+      "objective": "99.9%",
+      "window": "28 days",
+      "budget": "Spent budget moves the payout batch earlier.",
+      "constraint": "Cut-off times are set by the rails and the partner.",
+      "questions": [
+        "U2"
+      ],
+      "refs": [
+        "summary:rails",
+        "summary:scheduler"
+      ]
+    },
+    {
+      "id": "slo-recon-done",
+      "name": "Reconciliation on time",
+      "sli": "Days the reconciliation finishes by 09:00 with no unexplained break above threshold",
+      "objective": "99%",
+      "window": "Quarter",
+      "budget": "Two misses in a month trigger a reconciliation review with finance.",
+      "questions": [
+        "U1",
+        "OP10"
+      ],
+      "refs": [
+        "summary:recon",
+        "summary:finops"
+      ]
+    },
+    {
+      "id": "slo-webhook-delivery",
+      "name": "Webhook delivery",
+      "sli": "Webhooks delivered to a healthy endpoint within five minutes of the event",
+      "objective": "99%",
+      "window": "28 days",
+      "budget": "Spent budget pauses new webhook types.",
+      "questions": [
+        "OP6"
+      ],
+      "refs": [
+        "operations:wh-retries"
+      ]
+    }
+  ],
+  "dashboards": [
+    {
+      "id": "db-money-health",
+      "name": "Money health",
+      "audience": "On-call, finance, leadership",
+      "panels": [
+        "Payments per minute against last week",
+        "Success rate by rail",
+        "Ledger integrity check",
+        "Funds held at the bank against customer balances",
+        "Reconciliation status"
+      ]
+    },
+    {
+      "id": "db-payment-path",
+      "name": "Payment path",
+      "audience": "On-call engineers",
+      "panels": [
+        "Rate, errors and duration per service",
+        "Error budget burn for payment success",
+        "Idempotency hits and unknown outcomes",
+        "Outbox and stream lag"
+      ]
+    },
+    {
+      "id": "db-rails",
+      "name": "Rails and partners",
+      "audience": "On-call, payments team",
+      "panels": [
+        "Latency and errors per rail and partner",
+        "Time to next cut-off",
+        "Returns by code",
+        "Payout queue depth"
+      ]
+    },
+    {
+      "id": "db-risk-ops",
+      "name": "Risk and compliance operations",
+      "audience": "Risk and compliance",
+      "panels": [
+        "Case queue by age and deadline",
+        "Sanctions matches and holds",
+        "Fraud losses and recoveries",
+        "Account restrictions per day"
+      ]
+    },
+    {
+      "id": "db-delivery",
+      "name": "Delivery",
+      "audience": "Engineering",
+      "panels": [
+        "Deploys per day and change failure rate",
+        "Canary against baseline",
+        "Migrations in flight",
+        "Time to restore"
+      ]
+    }
+  ],
+  "alerts": [
+    {
+      "id": "al-ledger-imbalance",
+      "name": "Ledger out of balance",
+      "condition": "Any journal whose entries do not sum to zero, or any balance that differs from a ledger replay",
+      "severity": "critical",
+      "route": "page",
+      "pages": "Payments on-call, then finance lead",
+      "playbook": "pb-ledger-imbalance",
+      "slo": "slo-ledger-integrity",
+      "questions": [],
+      "refs": [
+        "summary:ledger"
+      ]
+    },
+    {
+      "id": "al-duplicate-money",
+      "name": "Money moved twice",
+      "condition": "Two ledger postings or two rail submissions for one idempotency key",
+      "severity": "critical",
+      "route": "page",
+      "pages": "Payments on-call",
+      "playbook": "pb-duplicate-money",
+      "questions": [
+        "C3"
+      ],
+      "refs": [
+        "summary:pay",
+        "summary:rails"
+      ]
+    },
+    {
+      "id": "al-success-burn",
+      "name": "Payment success budget burning fast",
+      "condition": "Error budget burning at 14 times the sustainable rate over one hour, confirmed over five minutes",
+      "severity": "critical",
+      "route": "page",
+      "pages": "Payments on-call",
+      "playbook": "pb-payment-degraded",
+      "slo": "slo-payment-success",
+      "questions": [],
+      "refs": [
+        "summary:pay"
+      ]
+    },
+    {
+      "id": "al-success-slow-burn",
+      "name": "Payment success budget burning slowly",
+      "condition": "Error budget burning at twice the sustainable rate over six hours",
+      "severity": "medium",
+      "route": "ticket",
+      "pages": "Payments team, next working day",
+      "playbook": "pb-payment-degraded",
+      "slo": "slo-payment-success",
+      "refs": [
+        "summary:pay"
+      ]
+    },
+    {
+      "id": "al-audit-write",
+      "name": "Audit writes failing",
+      "condition": "Audit appends failing or lagging over one minute",
+      "severity": "critical",
+      "route": "page",
+      "pages": "Platform on-call",
+      "playbook": "pb-audit-pipeline",
+      "refs": [
+        "operations:audit-trail"
+      ]
+    },
+    {
+      "id": "al-rail-errors",
+      "name": "Rail or partner failing",
+      "condition": "Error rate above 5% or p99 latency above budget on one rail for five minutes",
+      "severity": "high",
+      "route": "page",
+      "pages": "Payments on-call",
+      "playbook": "pb-rail-outage",
+      "refs": [
+        "summary:rails",
+        "summary:processor"
+      ]
+    },
+    {
+      "id": "al-screening-down",
+      "name": "Sanctions screening unavailable",
+      "condition": "Screening vendor errors or latency over budget for two minutes; payments to new counterparties are holding",
+      "severity": "high",
+      "route": "page",
+      "pages": "Payments on-call, compliance on duty",
+      "playbook": "pb-screening-outage",
+      "refs": [
+        "summary:sanctions",
+        "summary:risk"
+      ]
+    },
+    {
+      "id": "al-stream-lag",
+      "name": "Outbox or stream lagging",
+      "condition": "Oldest unpublished outbox row or slowest consumer more than two minutes behind",
+      "severity": "high",
+      "route": "page",
+      "pages": "Platform on-call",
+      "playbook": "pb-stream-lag",
+      "slo": "slo-balance-freshness",
+      "refs": [
+        "summary:stream"
+      ]
+    },
+    {
+      "id": "al-recon-break",
+      "name": "Reconciliation break",
+      "condition": "Unexplained difference above threshold, or the reconciliation job not finished by 09:00",
+      "severity": "high",
+      "route": "page",
+      "pages": "Finance operations on duty, payments on-call",
+      "playbook": "pb-recon-break",
+      "slo": "slo-recon-done",
+      "questions": [
+        "OP10"
+      ],
+      "refs": [
+        "summary:recon",
+        "summary:finops"
+      ]
+    },
+    {
+      "id": "al-ato-spike",
+      "name": "Account-takeover pattern",
+      "condition": "New-device sign-ins followed by high-value sends or cash-outs above the usual rate",
+      "severity": "high",
+      "route": "page",
+      "pages": "Risk on duty",
+      "playbook": "pb-ato",
+      "refs": [
+        "summary:risk",
+        "summary:identity"
+      ]
+    },
+    {
+      "id": "al-canary",
+      "name": "Canary worse than baseline",
+      "condition": "Canary error rate, latency or payment success worse than the baseline by more than the agreed margin",
+      "severity": "high",
+      "route": "page",
+      "pages": "Deploy owner",
+      "playbook": "pb-bad-deploy",
+      "refs": [
+        "operations:st-canary"
+      ]
+    },
+    {
+      "id": "al-return-rate",
+      "name": "Bank-transfer returns climbing",
+      "condition": "Unauthorised or overall return rate trending toward the network threshold over seven days",
+      "severity": "medium",
+      "route": "ticket",
+      "pages": "Risk team",
+      "playbook": "pb-return-spike",
+      "refs": [
+        "summary:recon",
+        "summary:risk"
+      ]
+    },
+    {
+      "id": "al-case-deadline",
+      "name": "Case near a regulatory deadline",
+      "condition": "A dispute or monitoring case within three days of its deadline without a decision",
+      "severity": "medium",
+      "route": "ticket",
+      "pages": "Compliance lead",
+      "playbook": "pb-case-backlog",
+      "refs": [
+        "summary:disputes",
+        "summary:analyst"
+      ]
+    },
+    {
+      "id": "al-webhook-failing",
+      "name": "Webhook endpoint failing",
+      "condition": "One endpoint failing for an hour, or overall delivery under objective",
+      "severity": "low",
+      "route": "ticket",
+      "pages": "Developer platform team",
+      "playbook": "pb-webhook-backlog",
+      "slo": "slo-webhook-delivery",
+      "refs": [
+        "operations:wh-retries"
+      ]
+    }
+  ],
+  "risks": [
+    {
+      "id": "rk-duplicate-payout",
+      "failure": "A payout or bank pull is sent twice",
+      "cause": "A rail times out, the outcome is unknown, and a retry submits again without the same reference",
+      "blast": "Direct loss of company money; recovery from users is slow and partial",
+      "likelihood": "possible",
+      "severity": "critical",
+      "detection": "Duplicate idempotency key alert; reconciliation against rail files",
+      "mitigation": "Idempotency keys end to end, an unknown-outcome state that queries before retrying, rail references reused on resubmission",
+      "playbook": "pb-duplicate-money",
+      "questions": [
+        "C3"
+      ],
+      "refs": [
+        "summary:rails",
+        "summary:pay",
+        "operations:cp-idempotency"
+      ]
+    },
+    {
+      "id": "rk-double-spend",
+      "failure": "Two sends spend the same balance",
+      "cause": "Concurrent payments read the balance before either writes",
+      "blast": "Negative balances that become company losses",
+      "likelihood": "possible",
+      "severity": "critical",
+      "detection": "Ledger integrity check; negative balance metric",
+      "mitigation": "Funds check and posting in one transaction per account; conditional writes on the account sequence; property tests for concurrency",
+      "playbook": "pb-ledger-imbalance",
+      "refs": [
+        "summary:wallet",
+        "summary:ledger",
+        "operations:cp-ledger"
+      ]
+    },
+    {
+      "id": "rk-ato",
+      "failure": "An attacker takes over accounts and drains balances",
+      "cause": "Reused passwords, SIM swaps, phished one-time codes",
+      "blast": "User losses we may have to absorb, and trust in the product",
+      "likelihood": "likely",
+      "severity": "critical",
+      "detection": "Account-takeover pattern alert; user reports",
+      "mitigation": "Device binding, step-up on new device plus high-value send, cash-out delay after credential changes",
+      "playbook": "pb-ato",
+      "questions": [
+        "M4",
+        "D2"
+      ],
+      "refs": [
+        "summary:identity",
+        "summary:risk",
+        "operations:cp-auth"
+      ]
+    },
+    {
+      "id": "rk-return-loss",
+      "failure": "A bank pull is returned after the receiver cashed out",
+      "cause": "Instant availability ahead of settlement, with returns arriving days or weeks later",
+      "blast": "Losses up to the amount fronted per user, multiplied by organised fraud",
+      "likelihood": "likely",
+      "severity": "high",
+      "detection": "Return-rate alert; exposure per user metric",
+      "mitigation": "Capped instant availability, holds by risk, recovery from the sender's other balances",
+      "playbook": "pb-return-spike",
+      "questions": [
+        "B4",
+        "U2"
+      ],
+      "refs": [
+        "summary:recon",
+        "summary:wallet",
+        "operations:ev-funding-returned"
+      ]
+    },
+    {
+      "id": "rk-sanctions-miss",
+      "failure": "Money reaches a sanctioned person",
+      "cause": "Screening skipped during a vendor outage, or a list update not rescreened",
+      "blast": "Regulatory penalties and possible loss of the partner bank",
+      "likelihood": "rare",
+      "severity": "critical",
+      "detection": "Rescreen job results; vendor outage alert",
+      "mitigation": "Fail closed for new counterparties, rescreen on every list update, audited overrides only",
+      "playbook": "pb-screening-outage",
+      "questions": [
+        "M5"
+      ],
+      "refs": [
+        "summary:sanctions",
+        "operations:cp-screening"
+      ]
+    },
+    {
+      "id": "rk-bad-migration",
+      "failure": "A schema migration locks or corrupts the ledger tables",
+      "cause": "A blocking change on a large table, or a migration that the previous release cannot read",
+      "blast": "All payments stop; rollback is impossible if data was rewritten",
+      "likelihood": "possible",
+      "severity": "critical",
+      "detection": "Migration lint in CI; lock wait and error alerts during the rollout",
+      "mitigation": "Expand, migrate, contract; rehearsal on a production-sized copy; migrations run apart from code deploys",
+      "playbook": "pb-bad-deploy",
+      "questions": [
+        "OP3"
+      ],
+      "refs": [
+        "summary:ledger",
+        "operations:ci-migration-lint",
+        "operations:ci-migration-rehearsal"
+      ]
+    },
+    {
+      "id": "rk-bad-config",
+      "failure": "A wrong limit, fee or threshold goes live",
+      "cause": "A typo in a configuration change, or a change meant for one segment applied to all",
+      "blast": "Free money out, mass declines, or fees charged wrongly to every user",
+      "likelihood": "possible",
+      "severity": "high",
+      "detection": "Payment success and fee revenue against baseline after each policy change",
+      "mitigation": "Typed, validated policy with bounds; two-person approval; staged rollout; one-click revert to the previous version",
+      "playbook": "pb-payment-degraded",
+      "questions": [
+        "K1",
+        "K2"
+      ],
+      "refs": [
+        "summary:policy",
+        "operations:cp-policy",
+        "operations:ev-policy-changed"
+      ]
+    },
+    {
+      "id": "rk-rail-outage",
+      "failure": "A rail or the partner bank is down for hours",
+      "cause": "Partner incident, network outage, maintenance outside the window",
+      "blast": "Funding or cash-out stops for everyone on that rail",
+      "likelihood": "possible",
+      "severity": "high",
+      "detection": "Rail error alert; synthetic payments",
+      "mitigation": "Queue and retry with the same reference; clear in-app status; a second partner if the business needs it",
+      "playbook": "pb-rail-outage",
+      "questions": [
+        "B5",
+        "K4"
+      ],
+      "refs": [
+        "summary:rails",
+        "summary:bank"
+      ]
+    },
+    {
+      "id": "rk-balance-drift",
+      "failure": "A cached balance row drifts from the ledger entries",
+      "cause": "A posting path that writes entries without the balance row, a bad backfill, or a fix made outside the ledger service",
+      "blast": "Users see the wrong balance; an overspend if the spend check trusts a wrong row",
+      "likelihood": "possible",
+      "severity": "high",
+      "detection": "The ledger integrity check recomputes balances from entries (Ledger out of balance alert)",
+      "mitigation": "Entries and the balance row change in one transaction with a version check; only the ledger service writes either; nightly recompute",
+      "playbook": "pb-ledger-imbalance",
+      "questions": [
+        "DM3"
+      ],
+      "refs": [
+        "summary:wallet",
+        "data-model:account_balances",
+        "data-model:ledger_entries",
+        "backend:ledger-svc"
+      ]
+    },
+    {
+      "id": "rk-lost-event",
+      "failure": "A ledger change never reaches the stream",
+      "cause": "Database write and publish done separately; a crash between them",
+      "blast": "Feed, notifications, monitoring and reconciliation miss the payment",
+      "likelihood": "unlikely",
+      "severity": "high",
+      "detection": "Outbox lag alert; nightly count of journals against events",
+      "mitigation": "Transactional outbox, gap detection on account sequences",
+      "playbook": "pb-stream-lag",
+      "refs": [
+        "summary:stream",
+        "operations:ev-ledger-posted"
+      ]
+    },
+    {
+      "id": "rk-data-leak",
+      "failure": "Personal or bank data leaks",
+      "cause": "Data in logs, analytics exports, webhook payloads or an over-broad staff role",
+      "blast": "Breach notifications, regulatory action, user harm",
+      "likelihood": "possible",
+      "severity": "critical",
+      "detection": "Log scanning for sensitive patterns; access anomaly alerts",
+      "mitigation": "Redaction at the logger, thin webhooks, masked staff views, tokenised personal data",
+      "playbook": "pb-data-breach",
+      "questions": [
+        "OP9"
+      ],
+      "refs": [
+        "operations:tl-logs",
+        "operations:wh-ordering",
+        "operations:au-sensitive-view"
+      ]
+    },
+    {
+      "id": "rk-insider",
+      "failure": "A staff member moves money or reads data they should not",
+      "cause": "Over-broad roles, shared accounts, or a compromised staff laptop",
+      "blast": "Losses, data exposure and a failed examination",
+      "likelihood": "unlikely",
+      "severity": "high",
+      "detection": "Audit trail review; alerts on unusual staff actions",
+      "mitigation": "Two-person control on money actions, least privilege, time-boxed access",
+      "playbook": "pb-data-breach",
+      "questions": [
+        "K2"
+      ],
+      "refs": [
+        "summary:console",
+        "operations:cp-staff-actions"
+      ]
+    },
+    {
+      "id": "rk-partner-exit",
+      "failure": "The partner bank cuts limits or ends the programme",
+      "cause": "Risk appetite change, regulatory pressure, or a failed audit",
+      "blast": "Every balance has to move; the product may stop",
+      "likelihood": "rare",
+      "severity": "critical",
+      "detection": "Partner relationship reviews; contractual notice",
+      "mitigation": "Our own ledger as the record, portable account data, a tested migration plan",
+      "playbook": "pb-partner-change",
+      "questions": [
+        "U4",
+        "M1",
+        "D1"
+      ],
+      "refs": [
+        "summary:bank",
+        "summary:ledger"
+      ]
+    },
+    {
+      "id": "rk-missed-deadline",
+      "failure": "A dispute or suspicious-activity case misses its legal deadline",
+      "cause": "Case backlog after a fraud wave, or deadlines tracked by hand",
+      "blast": "Regulatory findings and owed provisional credit",
+      "likelihood": "possible",
+      "severity": "high",
+      "detection": "Case deadline alert; queue age dashboard",
+      "mitigation": "Deadlines computed at case creation, queue capacity planning, escalation before the deadline",
+      "playbook": "pb-case-backlog",
+      "questions": [
+        "C5"
+      ],
+      "refs": [
+        "summary:disputes",
+        "summary:analyst"
+      ]
+    },
+    {
+      "id": "rk-hot-account",
+      "failure": "One very busy account slows everyone sharing its partition",
+      "cause": "A popular fundraiser or business receiving thousands of payments a minute",
+      "blast": "Latency and timeouts for unrelated users",
+      "likelihood": "possible",
+      "severity": "medium",
+      "detection": "Per-partition latency; per-account write rate",
+      "mitigation": "Sub-accounts for hot receivers that roll up, partition keys that spread them",
+      "refs": [
+        "summary:ledger"
+      ]
+    }
+  ],
+  "playbooks": [
+    {
+      "id": "pb-ledger-imbalance",
+      "name": "Ledger out of balance",
+      "trigger": "Ledger integrity alert, or finance reports a balance that does not add up",
+      "owner": "Payments on-call",
+      "steps": [
+        "Freeze payouts for the affected accounts with the payout kill switch",
+        "Identify the first bad journal from the integrity report",
+        "Recompute balances from entries to tell a drifted balance row from a bad posting",
+        "Correct with reversing entries under two-person approval, never by editing rows"
+      ],
+      "escalation": "Finance lead and the head of engineering within 30 minutes; the partner bank if customer funds are short",
+      "rollback": "Roll back the most recent deploy to the ledger service; recompute balance rows from entries",
+      "refs": [
+        "summary:ledger",
+        "operations:cp-ledger",
+        "backend:ledger-svc",
+        "data-model:ledger_entries"
+      ]
+    },
+    {
+      "id": "pb-duplicate-money",
+      "name": "Money moved twice",
+      "trigger": "Duplicate posting or submission alert, or a user reports being charged twice",
+      "owner": "Payments on-call",
+      "steps": [
+        "Pause the affected rail adapter",
+        "Pull every submission for the idempotency key from the rail",
+        "Post reversing entries and request recalls from the rail",
+        "Find the retry path that lost the reference"
+      ],
+      "escalation": "Payments lead; finance for any loss above the threshold",
+      "rollback": "Roll back the deploy that changed the retry or adapter code",
+      "refs": [
+        "summary:rails",
+        "operations:cp-idempotency"
+      ]
+    },
+    {
+      "id": "pb-payment-degraded",
+      "name": "Payments failing or slow",
+      "trigger": "Payment success fast-burn alert, or a bad policy change",
+      "owner": "Payments on-call",
+      "steps": [
+        "Check the delivery dashboard: did anything ship or change in the last hour?",
+        "Revert the last deploy or policy version if it lines up",
+        "Check dependencies: risk, screening, ledger database, rails",
+        "Post in-app status if users are affected for more than 15 minutes"
+      ],
+      "escalation": "Incident commander after 15 minutes; support lead for user messaging",
+      "rollback": "Previous artifact, or previous policy version",
+      "refs": [
+        "summary:pay",
+        "operations:db-payment-path"
+      ]
+    },
+    {
+      "id": "pb-rail-outage",
+      "name": "Rail or partner outage",
+      "trigger": "Rail error alert, or a partner status notice",
+      "owner": "Payments on-call",
+      "steps": [
+        "Confirm with synthetics and the partner status channel",
+        "Switch that rail to queue mode so payments wait and retry with the same reference",
+        "Show the rail as delayed in the app",
+        "Drain the queue slowly when the partner recovers"
+      ],
+      "escalation": "Partner account manager; payments lead if the outage nears a cut-off",
+      "rollback": "Leave queue mode only after synthetics pass for 15 minutes",
+      "questions": [
+        "B5"
+      ],
+      "refs": [
+        "summary:rails",
+        "summary:bank"
+      ]
+    },
+    {
+      "id": "pb-screening-outage",
+      "name": "Sanctions screening outage",
+      "trigger": "Screening unavailable alert",
+      "owner": "Payments on-call with compliance on duty",
+      "steps": [
+        "Confirm payments to new counterparties are holding, not passing",
+        "Tell support that held payments will release when screening returns",
+        "When screening returns, screen and release the held queue in order"
+      ],
+      "escalation": "Compliance officer decides on any temporary rule; never bypass screening silently",
+      "rollback": "Not applicable; screening stays fail-closed",
+      "refs": [
+        "summary:sanctions",
+        "operations:cp-screening"
+      ]
+    },
+    {
+      "id": "pb-stream-lag",
+      "name": "Outbox or stream lagging",
+      "trigger": "Stream lag alert",
+      "owner": "Platform on-call",
+      "steps": [
+        "Find whether the outbox publisher or a consumer is behind",
+        "Scale or restart the lagging component",
+        "Check for a poison event and move it to the dead-letter queue with a ticket"
+      ],
+      "escalation": "Owning team of the lagging consumer",
+      "rollback": "Roll back the consumer; replay from its last committed position",
+      "refs": [
+        "summary:stream"
+      ]
+    },
+    {
+      "id": "pb-recon-break",
+      "name": "Reconciliation break",
+      "trigger": "Reconciliation break alert",
+      "owner": "Finance operations on duty",
+      "steps": [
+        "Classify the break: timing, missing rail file, our error or the bank's",
+        "Hold payouts if the break is unexplained and above the threshold",
+        "Open a case with the partner for bank-side differences",
+        "Post adjustments only with two-person approval"
+      ],
+      "escalation": "Finance lead same day; the partner bank if customer funds are short",
+      "rollback": "Lift the payout hold once the break is explained",
+      "questions": [
+        "U1",
+        "OP10"
+      ],
+      "refs": [
+        "summary:recon",
+        "summary:finops"
+      ]
+    },
+    {
+      "id": "pb-ato",
+      "name": "Account-takeover wave",
+      "trigger": "Account-takeover pattern alert, or a spike in user reports",
+      "owner": "Risk on duty",
+      "steps": [
+        "Raise step-up requirements for new devices through policy",
+        "Delay cash-outs for accounts with recent credential changes",
+        "Freeze confirmed compromised accounts and notify the users",
+        "Look for the shared source: a leak, a phishing page, a carrier"
+      ],
+      "escalation": "Security lead; communications if the wave is public",
+      "rollback": "Return policy to the previous version after the wave",
+      "refs": [
+        "summary:identity",
+        "summary:risk",
+        "operations:cp-auth"
+      ]
+    },
+    {
+      "id": "pb-bad-deploy",
+      "name": "Bad deploy or migration",
+      "trigger": "Canary alert, or an error spike right after a release",
+      "owner": "Deploy owner",
+      "steps": [
+        "Stop the rollout",
+        "Redeploy the previous artifact",
+        "If a migration is involved, stop it; do not roll the schema back",
+        "Write the incident note with the deploy and migration ids"
+      ],
+      "escalation": "Incident commander if rollback does not restore service in ten minutes",
+      "rollback": "Previous artifact; schema stays because every migration is backward compatible",
+      "refs": [
+        "operations:st-canary",
+        "operations:st-production"
+      ]
+    },
+    {
+      "id": "pb-audit-pipeline",
+      "name": "Audit pipeline failure",
+      "trigger": "Audit writes failing alert",
+      "owner": "Platform on-call",
+      "steps": [
+        "Staff money actions stop automatically while audit is down",
+        "Restore the audit store or the outbox publisher",
+        "Verify the hash chain is continuous across the gap"
+      ],
+      "escalation": "Compliance lead if any action may have gone unaudited",
+      "rollback": "Roll back the last change to the audit path",
+      "refs": [
+        "operations:audit-trail"
+      ]
+    },
+    {
+      "id": "pb-data-breach",
+      "name": "Suspected data breach",
+      "trigger": "Sensitive data found in logs or exports, an access anomaly, or an outside report",
+      "owner": "Security lead",
+      "steps": [
+        "Contain: revoke access, rotate secrets, stop the leaking path",
+        "Preserve evidence and start a decision log with times",
+        "Bring in legal and compliance on the first call to work out notification deadlines",
+        "Scope who and what was affected"
+      ],
+      "escalation": "Executives, legal, the partner bank, and regulators as required",
+      "rollback": "Not applicable",
+      "questions": [
+        "OP9"
+      ],
+      "refs": [
+        "summary:regulators"
+      ]
+    },
+    {
+      "id": "pb-case-backlog",
+      "name": "Case backlog near deadlines",
+      "trigger": "Case deadline alert",
+      "owner": "Compliance lead",
+      "steps": [
+        "Sort the queue by deadline",
+        "Move trained staff from lower-priority queues",
+        "Issue provisional credit where the rules require it"
+      ],
+      "escalation": "Chief compliance officer if any deadline will be missed",
+      "rollback": "Not applicable",
+      "refs": [
+        "summary:disputes",
+        "summary:analyst"
+      ]
+    },
+    {
+      "id": "pb-return-spike",
+      "name": "Return rate climbing",
+      "trigger": "Return-rate alert",
+      "owner": "Risk team",
+      "steps": [
+        "Break returns down by code, bank and cohort",
+        "Tighten holds or instant limits for the affected segment through policy",
+        "Report to the partner if the rate nears the network threshold"
+      ],
+      "escalation": "Head of risk",
+      "rollback": "Restore the previous policy version when the rate settles",
+      "refs": [
+        "summary:recon",
+        "summary:risk"
+      ]
+    },
+    {
+      "id": "pb-webhook-backlog",
+      "name": "Webhook delivery failing",
+      "trigger": "Webhook endpoint failing alert",
+      "owner": "Developer platform team",
+      "steps": [
+        "Check whether one receiver or all deliveries are failing",
+        "Contact the receiver for a single failing endpoint",
+        "Replay the backlog once fixed"
+      ],
+      "escalation": "Business account manager for large receivers",
+      "rollback": "Roll back the delivery service",
+      "refs": [
+        "operations:wh-retries",
+        "operations:wh-replay"
+      ]
+    },
+    {
+      "id": "pb-partner-change",
+      "name": "Partner bank change",
+      "trigger": "Notice of new limits or programme termination",
+      "owner": "Head of payments",
+      "steps": [
+        "Apply new partner limits through policy the same day",
+        "Start the partner migration plan: new accounts, balance transfer, user notices",
+        "Reconcile every balance before and after the move"
+      ],
+      "escalation": "Executives and legal immediately",
+      "rollback": "Not applicable",
+      "questions": [
+        "U4"
+      ],
+      "refs": [
+        "summary:bank",
+        "summary:ledger"
+      ]
+    }
+  ],
+  "criticalPaths": [
+    {
+      "id": "cp-ledger",
+      "name": "Ledger posting",
+      "tier": "critical",
+      "why": "Every balance, report and reconciliation is derived from it. A bad posting is customer money wrong.",
+      "code": [
+        "ledger posting service",
+        "journal and entry schema",
+        "balance rows"
+      ],
+      "owners": "Ledger team",
+      "safeguards": [
+        {
+          "kind": "owners",
+          "text": "Code owners plus a second reviewer from finance engineering"
+        },
+        {
+          "kind": "invariant",
+          "text": "Every journal sums to zero per currency; entries are never updated or deleted"
+        },
+        {
+          "kind": "property-test",
+          "text": "Random concurrent postings never leave a negative balance or an unbalanced journal"
+        },
+        {
+          "kind": "reconciliation",
+          "text": "Continuous replay check of balances; daily reconciliation against the bank"
+        },
+        {
+          "kind": "kill-switch",
+          "text": "Payout freeze per account, per rail, or everywhere"
+        }
+      ],
+      "questions": [
+        "D1"
+      ],
+      "refs": [
+        "summary:ledger",
+        "summary:wallet",
+        "backend:ledger-svc",
+        "data-model:ledger_entries",
+        "data-model:account_balances"
+      ]
+    },
+    {
+      "id": "cp-idempotency",
+      "name": "Idempotency and retries",
+      "tier": "critical",
+      "why": "A missing or reused key is how money moves twice.",
+      "code": [
+        "gateway idempotency store",
+        "orchestrator retry logic",
+        "rail adapter submission"
+      ],
+      "owners": "Payments team",
+      "safeguards": [
+        {
+          "kind": "owners",
+          "text": "Payments code owners on any change to keys, retries or timeouts"
+        },
+        {
+          "kind": "invariant",
+          "text": "One idempotency key produces at most one posting and one rail submission"
+        },
+        {
+          "kind": "property-test",
+          "text": "Fault-injection tests replay timeouts, crashes and duplicate requests at every step"
+        },
+        {
+          "kind": "reconciliation",
+          "text": "Rail files matched to submissions daily"
+        }
+      ],
+      "questions": [
+        "C3"
+      ],
+      "refs": [
+        "summary:gateway",
+        "summary:pay",
+        "summary:rails",
+        "data-model:idempotency_keys",
+        "backend:gateway"
+      ]
+    },
+    {
+      "id": "cp-payment-state",
+      "name": "Payment state machine",
+      "tier": "critical",
+      "why": "Decides when money is final, reversible or unknown.",
+      "code": [
+        "payment orchestrator",
+        "state transition table"
+      ],
+      "owners": "Payments team",
+      "safeguards": [
+        {
+          "kind": "invariant",
+          "text": "Only listed transitions are possible; a terminal state never changes"
+        },
+        {
+          "kind": "property-test",
+          "text": "Model-based tests generate event sequences and check the transition table"
+        },
+        {
+          "kind": "flag",
+          "text": "New flows ship dark behind a flag per payment type"
+        }
+      ],
+      "questions": [
+        "C1",
+        "P5"
+      ],
+      "refs": [
+        "summary:pay",
+        "data-model:payment_transitions",
+        "backend:pay-svc"
+      ]
+    },
+    {
+      "id": "cp-rails",
+      "name": "Rail adapters",
+      "tier": "critical",
+      "why": "The boundary where our intent becomes real money at a bank.",
+      "code": [
+        "bank-transfer adapter",
+        "payout adapter",
+        "return and settlement file parsers"
+      ],
+      "owners": "Payments team",
+      "safeguards": [
+        {
+          "kind": "owners",
+          "text": "Payments code owners and a second reviewer"
+        },
+        {
+          "kind": "test",
+          "text": "Contract tests against the partner sandbox and recorded production files"
+        },
+        {
+          "kind": "kill-switch",
+          "text": "Per-rail switch to queue mode"
+        },
+        {
+          "kind": "reconciliation",
+          "text": "Every submission matched to a settlement or a return"
+        }
+      ],
+      "questions": [
+        "S3",
+        "K4"
+      ],
+      "refs": [
+        "summary:rails",
+        "summary:processor"
+      ]
+    },
+    {
+      "id": "cp-auth",
+      "name": "Sign-in, devices and step-up",
+      "tier": "critical",
+      "why": "Account takeover is the most likely way users lose money.",
+      "code": [
+        "authentication service",
+        "device registry",
+        "step-up rules"
+      ],
+      "owners": "Identity team, with security review",
+      "safeguards": [
+        {
+          "kind": "owners",
+          "text": "Security review required on every change"
+        },
+        {
+          "kind": "test",
+          "text": "Abuse-case tests: replayed codes, stolen sessions, new device plus high-value send"
+        },
+        {
+          "kind": "flag",
+          "text": "Step-up thresholds are policy, changed without a release"
+        }
+      ],
+      "questions": [
+        "M3",
+        "G2"
+      ],
+      "refs": [
+        "summary:identity",
+        "summary:gateway"
+      ]
+    },
+    {
+      "id": "cp-policy",
+      "name": "Limits, fees and policy",
+      "tier": "high",
+      "why": "Evaluated on every payment; one wrong value affects every user at once.",
+      "code": [
+        "policy evaluation library",
+        "policy schema and validators"
+      ],
+      "owners": "Risk engineering",
+      "safeguards": [
+        {
+          "kind": "invariant",
+          "text": "Every policy value has a type and bounds; a fee can never exceed the payment"
+        },
+        {
+          "kind": "review",
+          "text": "Two-person approval on policy changes in the console"
+        },
+        {
+          "kind": "flag",
+          "text": "Policy versions roll out to a percentage of users first"
+        },
+        {
+          "kind": "kill-switch",
+          "text": "One-click revert to the previous version"
+        }
+      ],
+      "questions": [
+        "K1",
+        "K2"
+      ],
+      "refs": [
+        "summary:policy",
+        "summary:limits"
+      ]
+    },
+    {
+      "id": "cp-screening",
+      "name": "Screening and risk in the payment path",
+      "tier": "high",
+      "why": "Skipping it is a regulatory failure; slowing it stops payments.",
+      "code": [
+        "risk decision client",
+        "sanctions screening client",
+        "hold queue"
+      ],
+      "owners": "Risk engineering",
+      "safeguards": [
+        {
+          "kind": "invariant",
+          "text": "No payment to a new counterparty completes without a screening result"
+        },
+        {
+          "kind": "test",
+          "text": "Outage tests prove the path fails closed"
+        },
+        {
+          "kind": "review",
+          "text": "Compliance sign-off on any change to screening rules"
+        }
+      ],
+      "questions": [
+        "M5",
+        "D2"
+      ],
+      "refs": [
+        "summary:risk",
+        "summary:sanctions"
+      ]
+    },
+    {
+      "id": "cp-staff-actions",
+      "name": "Staff money actions",
+      "tier": "high",
+      "why": "The console can move money and unfreeze accounts; it is the insider and phishing target.",
+      "code": [
+        "back-office console actions",
+        "approval service"
+      ],
+      "owners": "Internal tools team",
+      "safeguards": [
+        {
+          "kind": "invariant",
+          "text": "Money actions need two different people and write an audit record first"
+        },
+        {
+          "kind": "review",
+          "text": "Security review on new console actions"
+        },
+        {
+          "kind": "test",
+          "text": "Authorisation tests for every role against every action"
+        }
+      ],
+      "questions": [
+        "K2",
+        "P4"
+      ],
+      "refs": [
+        "summary:console",
+        "summary:support"
+      ]
+    }
+  ],
+  "ci": [
+    {
+      "id": "ci-required",
+      "name": "Required checks",
+      "kind": "check",
+      "rule": "Build, lint, type check, unit tests and the rules below must pass before merge. No bypass on the main branch.",
+      "blocking": true,
+      "scope": "Every repository"
+    },
+    {
+      "id": "ci-owners",
+      "name": "Code owners on critical paths",
+      "kind": "review",
+      "rule": "Changes to critical paths need a code owner and a second reviewer; the author cannot approve.",
+      "blocking": true,
+      "scope": "Critical paths",
+      "questions": [
+        "OP4"
+      ],
+      "refs": [
+        "operations:cp-ledger",
+        "operations:cp-idempotency",
+        "operations:cp-rails"
+      ]
+    },
+    {
+      "id": "ci-unit",
+      "name": "Unit tests",
+      "kind": "tests",
+      "rule": "Fast tests on every push; coverage may not drop on critical paths.",
+      "blocking": true,
+      "scope": "Every service"
+    },
+    {
+      "id": "ci-property",
+      "name": "Property and fault-injection tests",
+      "kind": "tests",
+      "rule": "Ledger, idempotency and state-machine properties run on every change to those paths, with a longer nightly run.",
+      "blocking": true,
+      "scope": "Critical paths",
+      "refs": [
+        "operations:cp-ledger",
+        "operations:cp-payment-state"
+      ]
+    },
+    {
+      "id": "ci-contract",
+      "name": "Event and API contract checks",
+      "kind": "tests",
+      "rule": "Event schemas and the public API must stay backward compatible; a breaking change needs a new version.",
+      "blocking": true,
+      "scope": "Events, webhooks, public API",
+      "refs": [
+        "operations:wh-ordering"
+      ]
+    },
+    {
+      "id": "ci-integration",
+      "name": "Integration tests",
+      "kind": "tests",
+      "rule": "Services against real databases and a rail simulator built from recorded partner files.",
+      "blocking": true,
+      "scope": "Every service with a rail or store"
+    },
+    {
+      "id": "ci-migration-lint",
+      "name": "Migration safety lint",
+      "kind": "migration",
+      "rule": "No blocking operations on large tables, no column drops in the same release as code changes, every migration readable by the previous release.",
+      "blocking": true,
+      "scope": "Schema migrations"
+    },
+    {
+      "id": "ci-migration-rehearsal",
+      "name": "Migration rehearsal",
+      "kind": "migration",
+      "rule": "Migrations touching money tables run first against a production-sized copy, with time and locks measured.",
+      "blocking": true,
+      "scope": "Ledger and payment tables"
+    },
+    {
+      "id": "ci-secrets",
+      "name": "Secret and card-number scanning",
+      "kind": "secrets",
+      "rule": "Pre-commit and CI scanning for credentials, keys and card-number patterns; a hit blocks merge and opens a rotation ticket.",
+      "blocking": true,
+      "scope": "Every repository",
+      "constraint": "Card data must stay out of scope."
+    },
+    {
+      "id": "ci-deps",
+      "name": "Dependency policy",
+      "kind": "dependencies",
+      "rule": "Lockfiles required, new dependencies reviewed, known critical vulnerabilities block merge, licences checked against an allowlist.",
+      "blocking": true,
+      "scope": "Every repository"
+    },
+    {
+      "id": "ci-static",
+      "name": "Static security analysis",
+      "kind": "check",
+      "rule": "Injection, unsafe deserialisation and authorisation-bypass rules; new high findings block merge.",
+      "blocking": true,
+      "scope": "Every service"
+    },
+    {
+      "id": "ci-iac",
+      "name": "Infrastructure policy",
+      "kind": "check",
+      "rule": "Infrastructure changes are planned in CI and checked against policy: encryption, no public data stores, network boundaries.",
+      "blocking": true,
+      "scope": "Infrastructure code"
+    },
+    {
+      "id": "ci-provenance",
+      "name": "Signed artifacts",
+      "kind": "supply-chain",
+      "rule": "Builds are reproducible, signed and carry a bill of materials; production only runs signed artifacts.",
+      "blocking": true,
+      "scope": "Every deployable"
+    },
+    {
+      "id": "ci-e2e",
+      "name": "Money scenarios in staging",
+      "kind": "tests",
+      "rule": "End-to-end suites send, request, cancel, return and cash out in staging, then check the staging ledger balances.",
+      "blocking": false,
+      "scope": "Release candidates",
+      "refs": [
+        "operations:st-staging"
+      ]
+    }
+  ],
+  "pipeline": {
+    "stages": [
+      {
+        "id": "st-build",
+        "name": "Build",
+        "what": "Compile, package and sign one artifact per service.",
+        "steps": [
+          "Reproducible build from the merge commit",
+          "Bill of materials and signature",
+          "Image pushed to the internal registry"
+        ],
+        "duration": "about 6 min",
+        "gate": {
+          "id": "gate-build",
+          "label": "Required checks green, artifact signed",
+          "kind": "auto",
+          "detail": "The same artifact is promoted through every later stage; nothing is rebuilt."
+        },
+        "refs": [
+          "operations:ci-required",
+          "operations:ci-provenance"
+        ]
+      },
+      {
+        "id": "st-test",
+        "name": "Test",
+        "what": "Integration, contract and migration checks against the built artifact.",
+        "steps": [
+          "Integration tests with the rail simulator",
+          "Event and API contract checks",
+          "Migration lint and, for money tables, rehearsal"
+        ],
+        "duration": "about 15 min",
+        "gate": {
+          "id": "gate-test",
+          "label": "All test tiers pass, migrations safe",
+          "kind": "auto",
+          "detail": "A migration that fails rehearsal blocks the release, not just the migration."
+        },
+        "refs": [
+          "operations:ci-integration",
+          "operations:ci-contract",
+          "operations:ci-migration-lint",
+          "operations:ci-migration-rehearsal"
+        ]
+      },
+      {
+        "id": "st-staging",
+        "name": "Staging",
+        "what": "A production-shaped environment with partner sandboxes and synthetic users.",
+        "steps": [
+          "Expand migrations applied",
+          "Money scenarios run end to end",
+          "Staging ledger integrity and reconciliation checked"
+        ],
+        "duration": "about 30 min",
+        "gate": {
+          "id": "gate-staging",
+          "label": "Release approval for critical-path changes",
+          "kind": "approval",
+          "detail": "Changes to critical paths need a named approver who is not the author. Other changes promote automatically."
+        },
+        "questions": [
+          "OP4"
+        ],
+        "refs": [
+          "operations:ci-e2e"
+        ]
+      },
+      {
+        "id": "st-canary",
+        "name": "Canary",
+        "what": "A small share of production traffic on the new version, compared with the old.",
+        "steps": [
+          "1% of traffic, then 5%",
+          "Error rate, latency and payment success compared with the baseline",
+          "Synthetic payments on every rail"
+        ],
+        "duration": "30 min minimum",
+        "gate": {
+          "id": "gate-canary",
+          "label": "No regression against the baseline",
+          "kind": "metric",
+          "detail": "A regression rolls back automatically and pages the deploy owner."
+        },
+        "questions": [
+          "OP3"
+        ],
+        "refs": [
+          "operations:al-canary",
+          "operations:tl-synthetics"
+        ]
+      },
+      {
+        "id": "st-production",
+        "name": "Production",
+        "what": "Progressive rollout to all traffic, with bake time between steps.",
+        "steps": [
+          "25%, 50%, then 100% with a bake between steps",
+          "No deploys to money paths in the hours before a rail cut-off or during declared freezes",
+          "Post-deploy check of payment success and ledger integrity"
+        ],
+        "duration": "about 2 h",
+        "questions": [
+          "OP3",
+          "OP7"
+        ],
+        "refs": [
+          "operations:slo-payment-success",
+          "operations:db-delivery"
+        ]
+      }
+    ],
+    "migrations": [
+      {
+        "stage": "st-staging",
+        "step": "Expand: add new columns or tables; nothing old is removed"
+      },
+      {
+        "stage": "st-production",
+        "step": "Ship code that writes both shapes and still reads the old one"
+      },
+      {
+        "stage": "st-production",
+        "step": "Backfill in throttled, resumable batches"
+      },
+      {
+        "stage": "st-production",
+        "step": "Switch reads to the new shape behind a flag"
+      },
+      {
+        "stage": "st-build",
+        "step": "Contract: remove the old shape in a later release, once no running version reads it"
+      }
+    ],
+    "rollback": "Code rolls back by redeploying the previous signed artifact, in minutes. Schema never rolls back: every migration is readable by the previous release, so a code rollback is always safe. Money is corrected forward with reversing entries."
+  },
+  "questions": [
+    {
+      "id": "OP3",
+      "category": "T",
+      "tier": "assumption",
+      "kind": "fork",
+      "importance": 3,
+      "q": "How does a release reach production: canary by traffic share, by cell, or blue-green?",
+      "decides": "The rollout mechanics, how blast radius is limited, and how fast a rollback takes effect.",
+      "default": "traffic",
+      "assume": "Canary by share of traffic, then progressive rollout.",
+      "options": [
+        {
+          "id": "traffic",
+          "label": "Canary by share of traffic",
+          "when": "one shared deployment serves everyone",
+          "impact": "Simple to run; a bad canary touches a random 1% of users, and comparisons need enough traffic to be meaningful.",
+          "changes": [
+            "operations:st-canary",
+            "operations:gate-canary"
+          ]
+        },
+        {
+          "id": "cells",
+          "label": "Cell by cell",
+          "when": "users are already partitioned into independent cells or regions",
+          "impact": "A bad release is contained to one cell's users; needs cell routing and per-cell dashboards.",
+          "changes": [
+            "operations:st-canary",
+            "operations:st-production",
+            "operations:db-delivery",
+            "summary:gateway"
+          ]
+        },
+        {
+          "id": "bluegreen",
+          "label": "Blue-green switch",
+          "when": "releases are infrequent and an instant full switch-back matters more than gradual exposure",
+          "impact": "Instant cut-over and cut-back, but every user meets the new version at once and capacity doubles during the switch.",
+          "changes": [
+            "operations:st-production",
+            "operations:gate-canary"
+          ]
+        }
+      ],
+      "targets": [
+        "operations:st-canary",
+        "operations:st-production"
+      ]
+    },
+    {
+      "id": "OP4",
+      "category": "T",
+      "tier": "assumption",
+      "importance": 3,
+      "q": "Do the partner bank or auditors require approval for production changes, and for which code?",
+      "decides": "Whether deploys need a recorded approver, and how much of the pipeline is gated by people instead of checks.",
+      "default": "critical",
+      "assume": "Approval for changes to critical paths; everything else promotes on checks.",
+      "options": [
+        {
+          "id": "all",
+          "label": "Every production change",
+          "impact": "A recorded approver on every deploy; release frequency drops and an approval queue appears.",
+          "changes": [
+            "operations:gate-staging",
+            "operations:ob-change-control",
+            "operations:au-prod-access"
+          ]
+        },
+        {
+          "id": "critical",
+          "label": "Critical paths only",
+          "impact": "Code owners define what needs approval; most changes ship on checks alone.",
+          "changes": [
+            "operations:gate-staging",
+            "operations:ci-owners"
+          ]
+        },
+        {
+          "id": "none",
+          "label": "Peer review is enough",
+          "impact": "Fastest delivery, but change control must still be evidenced from review and deploy records.",
+          "changes": [
+            "operations:ci-owners",
+            "operations:ci-provenance"
+          ]
+        }
+      ],
+      "targets": [
+        "operations:gate-staging",
+        "operations:ob-change-control",
+        "summary:bank"
+      ]
+    },
+    {
+      "id": "OP5",
+      "category": "C",
+      "tier": "assumption",
+      "importance": 3,
+      "q": "What payment-success objective do we promise, and what happens when the error budget is spent?",
+      "decides": "How much redundancy the payment path needs and when feature work stops for reliability.",
+      "default": "four_nines_half",
+      "assume": "99.95% over 28 days; a spent budget freezes feature work on the payment path.",
+      "options": [
+        {
+          "id": "three_nines",
+          "label": "99.9%",
+          "impact": "About 40 minutes of failed payments a month is acceptable; a single region and one rail partner fit.",
+          "changes": [
+            "operations:slo-payment-success",
+            "operations:al-success-burn"
+          ]
+        },
+        {
+          "id": "four_nines_half",
+          "label": "99.95%",
+          "impact": "About 20 minutes a month; needs fast rollback, rail queueing and redundant zones.",
+          "changes": [
+            "operations:slo-payment-success",
+            "operations:st-canary"
+          ]
+        },
+        {
+          "id": "four_nines",
+          "label": "99.99%",
+          "impact": "About 4 minutes a month; pushes toward multiple regions, a second rail partner and cell-based rollout.",
+          "changes": [
+            "operations:slo-payment-success",
+            "operations:st-production",
+            "summary:rails",
+            "summary:bank"
+          ]
+        }
+      ],
+      "targets": [
+        "operations:slo-payment-success",
+        "summary:pay"
+      ]
+    },
+    {
+      "id": "OP6",
+      "category": "S",
+      "tier": "assumption",
+      "importance": 3,
+      "q": "Are outbound webhooks offered, and to whom?",
+      "decides": "Whether a delivery service, signing keys, replay tooling and a public event contract exist at launch.",
+      "default": "later",
+      "assume": "Designed now, shipped with business profiles; events already carry stable ids and versions.",
+      "options": [
+        {
+          "id": "none",
+          "label": "No webhooks",
+          "impact": "Events stay internal; no delivery service or public contract to maintain.",
+          "changes": [
+            "operations:wh-payment-completed",
+            "operations:slo-webhook-delivery"
+          ]
+        },
+        {
+          "id": "later",
+          "label": "Designed now, shipped with business profiles",
+          "impact": "Event schemas are versioned and thin from day one; the delivery service is built when businesses arrive.",
+          "changes": [
+            "operations:wh-ordering",
+            "operations:ci-contract",
+            "summary:seller"
+          ]
+        },
+        {
+          "id": "launch",
+          "label": "At launch, for business accounts",
+          "impact": "Delivery, signing, retries and replay are launch scope, with an on-call owner.",
+          "changes": [
+            "operations:wh-signing",
+            "operations:wh-retries",
+            "operations:wh-replay",
+            "operations:al-webhook-failing",
+            "summary:seller"
+          ]
+        },
+        {
+          "id": "platform",
+          "label": "For platform partners embedding payments",
+          "impact": "Webhooks become a product: per-partner endpoints, versions, quotas and a developer console.",
+          "changes": [
+            "operations:wh-endpoints",
+            "operations:wh-signing",
+            "summary:gateway"
+          ]
+        }
+      ],
+      "targets": [
+        "operations:wh-signing",
+        "operations:wh-payment-completed",
+        "summary:seller"
+      ]
+    },
+    {
+      "id": "OP7",
+      "category": "C",
+      "tier": "assumption",
+      "importance": 3,
+      "q": "Who may pull a kill switch on money movement, and how wide can it be?",
+      "decides": "The scope of each switch, the approval it needs, and how fast on-call can stop the bleeding.",
+      "default": "scoped",
+      "assume": "On-call can pull per-rail and per-feature switches alone; a global payment freeze needs two people.",
+      "options": [
+        {
+          "id": "scoped",
+          "label": "Scoped switches for on-call, global freeze for two people",
+          "impact": "Fast, narrow action at any hour; the drastic switch has a check on it.",
+          "changes": [
+            "operations:cp-ledger",
+            "operations:cp-rails",
+            "operations:au-prod-access",
+            "backend:rails-svc",
+            "backend:policy-svc"
+          ]
+        },
+        {
+          "id": "anyone",
+          "label": "Any on-call engineer, any scope",
+          "impact": "Fastest response; a mistaken global freeze is possible and must be cheap to undo.",
+          "changes": [
+            "operations:cp-ledger",
+            "operations:pb-ledger-imbalance"
+          ]
+        },
+        {
+          "id": "leads",
+          "label": "Only leads, after a call",
+          "impact": "Fewer mistaken freezes, slower containment while money is still moving.",
+          "changes": [
+            "operations:pb-duplicate-money",
+            "operations:pb-ledger-imbalance"
+          ]
+        }
+      ],
+      "targets": [
+        "operations:cp-ledger",
+        "operations:cp-rails",
+        "operations:st-production"
+      ]
+    },
+    {
+      "id": "OP9",
+      "category": "M",
+      "tier": "assumption",
+      "importance": 3,
+      "q": "Which breach-notification and incident-reporting deadlines apply: states, regulators, the partner bank's contract?",
+      "decides": "How fast the breach playbook must reach a notification decision, and who must be told first.",
+      "assume": "The strictest applicable deadline is a few days, so the playbook decides within 24 hours.",
+      "targets": [
+        "operations:ob-breach",
+        "operations:pb-data-breach",
+        "summary:regulators"
+      ],
+      "default": "days",
+      "options": [
+        {
+          "id": "hours",
+          "label": "Hours: the partner contract sets the clock",
+          "when": "the partner bank's contract or a regulator wants notice within a day or two",
+          "impact": "The partner hears within a day of detection, before the root cause is known. The breach playbook needs a round-the-clock incident lead and a notice agreed in advance.",
+          "changes": [
+            "operations:pb-data-breach",
+            "operations:ob-breach",
+            "summary:bank"
+          ]
+        },
+        {
+          "id": "days",
+          "label": "A few days, set by the strictest state rule",
+          "when": "users are spread across states and the partner contract follows the statutes",
+          "impact": "The playbook reaches a notify-or-not decision within 24 hours and drafts notices while the investigation continues; legal and the partner are on the escalation list.",
+          "changes": [
+            "operations:pb-data-breach",
+            "operations:ob-breach"
+          ]
+        },
+        {
+          "id": "statute",
+          "label": "Weeks: statutory deadlines only",
+          "when": "there is no partner bank and no regulator rule stricter than state breach laws",
+          "impact": "Notices are due weeks after discovery, so the playbook can favour a complete investigation over speed. A partner or regulator that later wants faster notice forces a rewrite of the playbook and the on-call cover.",
+          "changes": [
+            "operations:pb-data-breach",
+            "summary:regulators"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "OP10",
+      "category": "C",
+      "tier": "assumption",
+      "importance": 3,
+      "q": "When reconciliation finds an unexplained break, do payouts stop?",
+      "decides": "Whether a reconciliation break is a payout gate, and how much money can leave while it is unexplained.",
+      "default": "threshold",
+      "assume": "Payouts hold only when the unexplained break exceeds a threshold.",
+      "options": [
+        {
+          "id": "halt",
+          "label": "Any unexplained break holds payouts",
+          "impact": "No money leaves while the books disagree; users see payout delays on bad days.",
+          "changes": [
+            "operations:pb-recon-break",
+            "operations:slo-payout-cutoff",
+            "summary:recon",
+            "backend:rails-svc"
+          ]
+        },
+        {
+          "id": "threshold",
+          "label": "Hold above a threshold",
+          "impact": "Small breaks are worked during the day; a large one stops payouts.",
+          "changes": [
+            "operations:al-recon-break",
+            "operations:pb-recon-break",
+            "backend:rails-svc"
+          ]
+        },
+        {
+          "id": "continue",
+          "label": "Payouts continue; finance investigates",
+          "impact": "No user-visible delay, but a systematic error keeps moving money until someone finds it.",
+          "changes": [
+            "operations:al-recon-break",
+            "operations:rk-duplicate-payout"
+          ]
+        }
+      ],
+      "targets": [
+        "operations:ob-safeguarding",
+        "operations:al-recon-break",
+        "operations:pb-recon-break"
+      ]
+    },
+    {
+      "id": "OP11",
+      "category": "M",
+      "tier": "assumption",
+      "depends": [
+        {
+          "question": "S2",
+          "is": [
+            "stored"
+          ]
+        }
+      ],
+      "importance": 3,
+      "q": "Does the stored balance count as a prepaid account under consumer-protection rules?",
+      "decides": "Which disclosures, error-resolution duties and statements apply to balances, including for unverified users.",
+      "default": "assume_prepaid",
+      "assume": "Treat the balance as covered and design disclosures and error resolution to match, until counsel says otherwise.",
+      "options": [
+        {
+          "id": "assume_prepaid",
+          "label": "Treat it as covered",
+          "impact": "Disclosures before sign-up, statement access and error resolution for every balance holder.",
+          "changes": [
+            "operations:ob-disclosures",
+            "operations:ob-error-resolution",
+            "summary:apps"
+          ]
+        },
+        {
+          "id": "not_covered",
+          "label": "Not covered",
+          "impact": "Lighter disclosures, but counsel must confirm and the decision recorded for examiners.",
+          "changes": [
+            "operations:ob-disclosures"
+          ]
+        }
+      ],
+      "targets": [
+        "operations:ob-disclosures",
+        "summary:wallet"
+      ]
+    }
+  ]
+}

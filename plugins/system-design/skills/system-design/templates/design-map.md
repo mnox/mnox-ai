@@ -28,12 +28,15 @@ Mode: {{practice | learn}}
 
 ### Fork 1: {{name}}
 
+- **Concern**: {{registry concern id, or "none: specific to this problem"}}
 - **Why first**: {{reversibility / blast radius / uncertainty, in a sentence}}
 - **Options**: {{A}} | {{B}} | {{C}}
 - **Tips toward A when**: {{signal}}
 - **Tips toward B when**: {{signal}}
 - **Cost of choosing wrong**: {{what it takes to undo}}
 - **Constrains**: {{later forks and elements}}
+- **Keeping both doors open**: {{yes | partly | no}}: {{the seam one design would need to serve both options, and what it costs now; or why no design serves both}}
+- **Pulls against**: {{a registry tension this fork's likely answer walks into, with the other fork; or omit}}
 - **Your decision**: ______
 - **Driven by**: ______
 - **Would change if**: ______

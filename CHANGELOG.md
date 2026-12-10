@@ -8,35 +8,75 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **`system-design` plugin** (0.1.0) — turns a one-line system design exercise
-  into a practice map instead of a finished answer. Asks at most four
+- **`system-design` plugin** (0.2.0) — turns a one-line system design exercise
+  into a short, ordered sequence of decisions the user makes, most impactful
+  first, where each answer settles or rules out the questions below it. Three
+  outputs. A **Map** in chat, the default for a bare prompt, asks at most four
   clarifying questions, each of which must pass a flip test (its plausible
-  answers lead to different diagrams), and writes every other unknown into an
-  assumptions ledger. Ranks the live forks in the road by reversibility, blast
-  radius and uncertainty, and puts the top three to five first with options,
-  tipping signals and the cost of choosing wrong. Gives every area of the
-  design a verdict (core, likely, or skipped with a reason), including the
-  control plane that interview frameworks omit: onboarding, per-customer
-  configuration, tiers, tenant lifecycle, operator tooling, billing state.
-  States which async mechanisms (queue, event stream, background jobs,
-  scheduler, workflow engine) and scale concerns are triggered and on what
-  signal. Practice mode withholds every decision; learn mode adds which way the
-  problem leans and what would flip it. Supports the attempt with a customer
-  role that answers in numbers, a three-level hint ladder, and a
-  seven-dimension rubric review. A Clarify workflow lifts the four-question
-  cap and produces the full requirements question set in nine categories
-  (scope, domain rules and regulation, personas, correctness and trust,
-  business and scale, growth and PLG, configurability, stack and delivery,
-  sneaky unknowns), each question with an ID and what it decides. A Diagram
-  workflow renders a single-file, hoverable 10,000-foot HTML page in which
-  boxes are marked as forks, outside constraints or open questions and carry
-  the question IDs that land on them; hovering a question lights up every box
-  it touches. Ships one stdlib helper, `render_map.py`, that validates the
-  diagram data (one box per cell, every edge routed through a gutter, every
-  reference resolvable) before filling the page template, five references
-  (questions, forks, elements, practice, diagram), a sources file recording how
-  each piece of prior art was verified, and a worked example data file. Only
-  the diagram needs a filesystem and `python3`.
+  answers lead to different diagrams), writes every other unknown into an
+  assumptions ledger, ranks the live forks by dependency order and by how much
+  each answer constrains, with options, tipping signals and the cost of
+  choosing wrong, and gives every area of the design a verdict (core, likely,
+  or skipped with a reason), including the control plane that interview
+  frameworks omit. A **Workbook** is one self-contained HTML page whose front
+  door is a guided flow: one decision at a time with its options and impact, a
+  result after each answer (what it settled, ruled out and unlocked), progress
+  as "N of M decisions", a decision-path overview, and a collapsed assumptions
+  ledger the user can override. Every decision carries a short impact summary
+  (`impact`, required and length-capped by `--check`): what the answer drives
+  at the architecture level (execution model, data model, state, consistency
+  and other named areas), why it is asked at that point, and whether one design
+  can keep both doors open and at what cost. The page shows it above the
+  options in the guided flow, behind a "Why this matters" disclosure on
+  decision cards, and as a teaser on the "Start here" card, together with the
+  questions each decision unlocks, can settle or can rule out, derived from
+  `depends` and `settles`; `--status` includes it on the next decisions. It
+  states stakes, never a pick. Every question is a decision or an assumption;
+  decisions are capped by a per-map budget (5 to 8 for a timed mock interview,
+  8 to 10 for a kata, up to 12 for a real design exploration), carry
+  `depends` on the decisions they follow, and their options can `settle`
+  downstream questions; questions whose answer would change nothing are
+  deleted. The workbook is built in rounds: round one is the decision sequence
+  and the Summary, and the detail tabs (Backend, Data model, Users & stories,
+  Operations, Agents) are written once the decisions governing them are
+  answered. The design is a directory of JSON files; the stdlib helper
+  `render_map.py` validates it (`--check`, including the decision budget and
+  acyclic dependencies), renders it (`--output`), serves it on 127.0.0.1 with
+  answers saved to `answers.json` (`--serve`), and reports answered, settled,
+  ruled-out, waiting and overridden questions and the next decisions in ask
+  order (`--status`). An **Iterate** loop applies each round's answers and
+  settles to the design files, builds the tabs they made concrete, handles
+  free text, contradictions and changed answers, and names the next decision,
+  until no decision is open or the user stops. An **Interview** workflow runs
+  the workbook as a timed mock with the agent as interviewer and customer, and
+  ends with the decisions made, the assumptions standing and a rubric review.
+  A **Clarify** workflow produces the exhaustive requirements question set by
+  category when explicitly asked for, and feeds a workbook only as decisions
+  and assumptions. Practice mode withholds every recommendation, in chat and
+  in the page; learn mode adds which way the problem leans, in chat only.
+  Supports the attempt with a customer role that answers in numbers, a
+  three-level hint ladder and a seven-dimension rubric review. Ships
+  references for questions and decisions, forks, elements, practice,
+  iteration, the map format and each tab, a sources file recording how each
+  piece of prior art was verified, and a complete Venmo workbook as a worked
+  example. Its reasoning about higher-order concerns comes from the
+  design-blocks registry, vendored as generated files under
+  `references/registry/`: an index of every concern with its question and
+  strongest signals (about 5k tokens, read every run) and the data behind it,
+  read through a bundled stdlib helper, `concerns.py`, that ranks the concerns
+  a prompt makes live with the registry's own scoring (`--signals`), gives
+  positions, shapes, raises, hedges and tensions for the live ones
+  (`--concern`, `--brief`), lists what an answer raises (`--raises --under`)
+  and explains a tension (`--tension`). Positions become options, `raises`
+  sets ask order and `depends`, hedges become `impact.hedge` with the seam made
+  specific, and tensions between likely choices are named; the decision test
+  and budget still decide what is asked. Questions take an optional `concerns`
+  list of registry ids: `--check` rejects unknown ids and notes decisions with
+  none, the page shows them as chips in "Why this matters" with the concern's
+  question on hover, and `--status` carries them, named, on the next
+  decisions. `scripts/sync_design_blocks.py` regenerates the vendored files
+  from a design-blocks checkout, deterministically, and `--check` fails when
+  they are stale. Only the workbook needs a filesystem and `python3`.
 - **`ai-setup` plugin** (0.1.0) — role-based agent environment setup. Give it an
   engineer's role and stack ("React frontend engineer") and, after one round of
   at most four questions, it plans, applies, and verifies the whole setup. A

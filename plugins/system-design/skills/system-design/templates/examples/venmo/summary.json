@@ -1,0 +1,2799 @@
+{
+  "columns": 6,
+  "rows": [
+    "People",
+    "Entry",
+    "Product services",
+    "Money core",
+    "Events",
+    "Async workers",
+    "Outside parties"
+  ],
+  "groups": [
+    {
+      "label": "Back office and control plane",
+      "col": 6,
+      "fromRow": 2,
+      "toRow": 5
+    }
+  ],
+  "nodes": [
+    {
+      "id": "sender",
+      "row": 1,
+      "label": "Sender",
+      "sub": "pays a friend",
+      "kind": "open",
+      "what": "Someone paying another person.",
+      "expects": "Finds the right person fast, the payment feels instant, mistakes can be undone, and it is free."
+    },
+    {
+      "id": "receiver",
+      "row": 1,
+      "label": "Receiver",
+      "sub": "gets paid",
+      "kind": "open",
+      "what": "Someone on the receiving end.",
+      "expects": "Money is usable straight away and can be moved to a bank quickly."
+    },
+    {
+      "id": "guest",
+      "row": 1,
+      "label": "Invited non-user",
+      "sub": "paid before signing up",
+      "kind": "open",
+      "tags": [
+        "plg"
+      ],
+      "what": "A person who is sent money or a request and has no account.",
+      "expects": "Claims the money in a minute or two without a long sign-up."
+    },
+    {
+      "id": "seller",
+      "row": 1,
+      "label": "Seller or business",
+      "sub": "in scope?",
+      "kind": "fork",
+      "what": "Someone accepting payment for goods or work.",
+      "expects": "Proof of payment, clear fees, refunds, tax documents.",
+      "fork": "S1"
+    },
+    {
+      "id": "support",
+      "row": 1,
+      "label": "Support agent",
+      "sub": "internal",
+      "kind": "open",
+      "what": "Handles \"wrong person\", \"did not arrive\" and scam reports.",
+      "expects": "Sees a payment end to end and can act within clear limits."
+    },
+    {
+      "id": "analyst",
+      "row": 1,
+      "label": "Risk and compliance",
+      "sub": "internal",
+      "kind": "open",
+      "what": "Reviews flagged accounts and payments.",
+      "expects": "A queue of cases, the evidence for each, and the power to freeze."
+    },
+    {
+      "id": "finops",
+      "row": 1,
+      "label": "Finance operations",
+      "sub": "internal",
+      "kind": "open",
+      "what": "Makes sure our books match the bank's.",
+      "expects": "A daily view of what did not match and why."
+    },
+    {
+      "id": "apps",
+      "row": 2,
+      "col": 1,
+      "span": 2,
+      "label": "Mobile and web apps",
+      "sub": "iOS, Android, web",
+      "kind": "open",
+      "what": "Everything a customer touches."
+    },
+    {
+      "id": "gateway",
+      "row": 2,
+      "col": 3,
+      "span": 3,
+      "label": "API gateway",
+      "sub": "sign-in, rate limits, idempotency keys",
+      "kind": "fork",
+      "what": "The single way in for clients. Every money-moving call carries an idempotency key so a retry is recognised.",
+      "fork": "K5"
+    },
+    {
+      "id": "console",
+      "row": 2,
+      "col": 6,
+      "label": "Back-office console",
+      "sub": "staff tools",
+      "kind": "open",
+      "what": "One place for support, risk and finance staff. Access is bounded by role and every action is logged."
+    },
+    {
+      "id": "identity",
+      "row": 3,
+      "col": 1,
+      "label": "Identity and onboarding",
+      "sub": "sign-up, verification tiers, devices",
+      "kind": "fork",
+      "tags": [
+        "plg"
+      ],
+      "what": "Creates accounts, verifies who people are, binds devices.",
+      "fork": "M3"
+    },
+    {
+      "id": "pay",
+      "row": 3,
+      "col": 2,
+      "label": "Payments orchestrator",
+      "sub": "send, cancel, reverse; state per payment",
+      "kind": "open",
+      "what": "Owns the life of a payment: checks, ledger posting, funding pull, completion or failure."
+    },
+    {
+      "id": "requests",
+      "row": 3,
+      "col": 3,
+      "label": "Requests, splits, scheduled",
+      "sub": "in scope?",
+      "kind": "open",
+      "what": "Anything beyond a plain send. Each adds states and, for scheduled payments, a timer."
+    },
+    {
+      "id": "feed",
+      "row": 3,
+      "col": 4,
+      "label": "Social feed",
+      "sub": "in scope? default visibility?",
+      "kind": "fork",
+      "tags": [
+        "plg"
+      ],
+      "what": "A stream of who paid whom, with comments and likes. Built from payment events, never from the ledger directly.",
+      "fork": "S4"
+    },
+    {
+      "id": "growth",
+      "row": 3,
+      "col": 5,
+      "label": "Growth and invites",
+      "sub": "contacts, QR, referrals, claim flow",
+      "kind": "open",
+      "tags": [
+        "plg"
+      ],
+      "what": "Finds people you know, lets you pay people who have not joined, and pays out rewards."
+    },
+    {
+      "id": "disputes",
+      "row": 3,
+      "col": 6,
+      "label": "Disputes and cases",
+      "sub": "claims, freezes, chargebacks",
+      "kind": "constraint",
+      "what": "Tracks every claim to an outcome within a deadline.",
+      "note": "Consumer-protection rules and card-network rules set the deadlines and who is out of pocket meanwhile."
+    },
+    {
+      "id": "wallet",
+      "row": 4,
+      "col": 1,
+      "label": "Wallet and balances",
+      "sub": "stored balance, or pass-through?",
+      "kind": "fork",
+      "what": "What each user has available to spend or withdraw. A view over the ledger.",
+      "fork": "S2"
+    },
+    {
+      "id": "ledger",
+      "row": 4,
+      "col": 2,
+      "label": "Double-entry ledger",
+      "sub": "append-only record of every movement",
+      "kind": "fork",
+      "what": "The record of truth for money. Entries are never edited; corrections are new entries.",
+      "fork": "D1"
+    },
+    {
+      "id": "rails",
+      "row": 4,
+      "col": 3,
+      "label": "Funding and payout rails",
+      "sub": "which rails? one partner or several?",
+      "kind": "fork",
+      "what": "Pulls money in and pushes it out through banks and card networks.",
+      "fork": "S3"
+    },
+    {
+      "id": "risk",
+      "row": 4,
+      "col": 4,
+      "label": "Risk decision",
+      "sub": "in the payment path, or after it?",
+      "kind": "fork",
+      "what": "Approve, hold or decline each payment and each sign-up.",
+      "fork": "D2"
+    },
+    {
+      "id": "limits",
+      "row": 4,
+      "col": 5,
+      "label": "Limits and fees",
+      "sub": "evaluated on every payment",
+      "kind": "open",
+      "what": "Applies sending limits and works out any fee before the ledger is touched."
+    },
+    {
+      "id": "policy",
+      "row": 4,
+      "col": 6,
+      "label": "Policy and configuration",
+      "sub": "rules as data, or in code?",
+      "kind": "fork",
+      "what": "Holds limits, fees, hold periods, risk thresholds and flags. Changes are approved and written to an audit log.",
+      "fork": "K1"
+    },
+    {
+      "id": "stream",
+      "row": 5,
+      "col": 1,
+      "span": 5,
+      "label": "Event stream",
+      "sub": "every ledger change is published once, in order, and can be replayed",
+      "kind": "plain",
+      "what": "Several independent consumers need each payment event, and some need to rebuild from history. An outbox guarantees an event follows every ledger write."
+    },
+    {
+      "id": "recon",
+      "row": 5,
+      "col": 6,
+      "label": "Settlement and reconciliation",
+      "sub": "our books against the bank's",
+      "kind": "constraint",
+      "what": "Matches ledger entries to bank and processor files every day and queues what does not match.",
+      "note": "Cut-off times, return windows and file formats are set by the rails and the partner."
+    },
+    {
+      "id": "scheduler",
+      "row": 6,
+      "col": 1,
+      "label": "Scheduler and jobs",
+      "sub": "timers, expiry, sweeps, exports",
+      "kind": "open",
+      "what": "Work driven by time: scheduled payments, expiry of unclaimed money, hold releases, statements."
+    },
+    {
+      "id": "notify",
+      "row": 6,
+      "col": 2,
+      "label": "Notifications",
+      "sub": "push, text, email",
+      "kind": "plain",
+      "tags": [
+        "plg"
+      ],
+      "what": "Tells people about money in, money out and requests. Also the channel that brings invited people in."
+    },
+    {
+      "id": "reporting",
+      "row": 6,
+      "col": 3,
+      "label": "Compliance and tax reporting",
+      "sub": "filings, statements, retention",
+      "kind": "constraint",
+      "what": "Produces what regulators and tax authorities require from the ledger history.",
+      "note": "Retention periods and report formats are fixed by law and differ by jurisdiction."
+    },
+    {
+      "id": "monitor",
+      "row": 6,
+      "col": 4,
+      "label": "Transaction monitoring",
+      "sub": "patterns over time",
+      "kind": "constraint",
+      "what": "Looks for suspicious patterns across payments and raises cases.",
+      "note": "Anti-money-laundering obligations apply whoever holds the licence."
+    },
+    {
+      "id": "analytics",
+      "row": 6,
+      "col": 5,
+      "label": "Analytics and experiments",
+      "sub": "funnels, cohorts, tests",
+      "kind": "plain",
+      "tags": [
+        "plg"
+      ],
+      "what": "Measures activation and the growth loop, and assigns users to experiments."
+    },
+    {
+      "id": "kyc",
+      "row": 7,
+      "col": 1,
+      "label": "Identity verification vendor",
+      "kind": "plain",
+      "what": "Checks documents and identity data. Its response time sits inside sign-up."
+    },
+    {
+      "id": "push",
+      "row": 7,
+      "col": 2,
+      "label": "Push, text and email providers",
+      "kind": "plain",
+      "what": "Third-party delivery. Slow or down at times, so it sits behind a queue."
+    },
+    {
+      "id": "regulators",
+      "row": 7,
+      "col": 3,
+      "label": "Regulators and tax authority",
+      "kind": "constraint",
+      "what": "Receive filings and can demand records.",
+      "note": "Which ones apply depends on where we launch and who holds the licence."
+    },
+    {
+      "id": "sanctions",
+      "row": 7,
+      "col": 4,
+      "label": "Sanctions and watchlist data",
+      "kind": "constraint",
+      "what": "Lists every customer and counterparty is screened against.",
+      "note": "Screening is mandatory; only how and when is ours to decide."
+    },
+    {
+      "id": "processor",
+      "row": 7,
+      "col": 5,
+      "label": "Card and bank-transfer rails",
+      "sub": "processor, networks, instant rails",
+      "kind": "constraint",
+      "what": "The systems that move money between banks.",
+      "note": "Each rail has its own speed, cost, cut-offs, return rules and security requirements."
+    },
+    {
+      "id": "bank",
+      "row": 7,
+      "col": 6,
+      "label": "Bank partner",
+      "sub": "own licences, or a sponsor?",
+      "kind": "fork",
+      "what": "Holds customer funds, or holds our operating accounts if we are licensed ourselves.",
+      "note": "A sponsor can change limits or end the programme.",
+      "fork": "M1"
+    }
+  ],
+  "edges": [
+    {
+      "from": "sender",
+      "to": "apps",
+      "route": "elbow"
+    },
+    {
+      "from": "receiver",
+      "to": "apps",
+      "route": "elbow"
+    },
+    {
+      "from": "guest",
+      "to": "apps",
+      "route": "elbow"
+    },
+    {
+      "from": "seller",
+      "to": "apps",
+      "route": "elbow"
+    },
+    {
+      "from": "support",
+      "to": "console",
+      "route": "elbow"
+    },
+    {
+      "from": "analyst",
+      "to": "console",
+      "route": "elbow"
+    },
+    {
+      "from": "finops",
+      "to": "console",
+      "route": "elbow"
+    },
+    {
+      "from": "apps",
+      "to": "gateway",
+      "route": "h"
+    },
+    {
+      "from": "gateway",
+      "to": "identity",
+      "route": "elbow"
+    },
+    {
+      "from": "gateway",
+      "to": "pay",
+      "route": "elbow"
+    },
+    {
+      "from": "gateway",
+      "to": "requests",
+      "route": "elbow"
+    },
+    {
+      "from": "gateway",
+      "to": "feed",
+      "route": "elbow"
+    },
+    {
+      "from": "gateway",
+      "to": "growth",
+      "route": "elbow"
+    },
+    {
+      "from": "console",
+      "to": "disputes",
+      "route": "elbow"
+    },
+    {
+      "from": "disputes",
+      "to": "policy",
+      "route": "elbow"
+    },
+    {
+      "from": "policy",
+      "to": "limits",
+      "route": "h"
+    },
+    {
+      "from": "pay",
+      "to": "ledger",
+      "route": "elbow"
+    },
+    {
+      "from": "pay",
+      "to": "rails",
+      "route": "elbow"
+    },
+    {
+      "from": "pay",
+      "to": "risk",
+      "route": "elbow"
+    },
+    {
+      "from": "pay",
+      "to": "limits",
+      "route": "elbow"
+    },
+    {
+      "from": "wallet",
+      "to": "ledger",
+      "route": "h"
+    },
+    {
+      "from": "ledger",
+      "to": "stream",
+      "route": "down"
+    },
+    {
+      "from": "stream",
+      "to": "scheduler",
+      "route": "drop"
+    },
+    {
+      "from": "stream",
+      "to": "notify",
+      "route": "drop"
+    },
+    {
+      "from": "stream",
+      "to": "reporting",
+      "route": "drop"
+    },
+    {
+      "from": "stream",
+      "to": "monitor",
+      "route": "drop"
+    },
+    {
+      "from": "stream",
+      "to": "analytics",
+      "route": "drop"
+    },
+    {
+      "from": "scheduler",
+      "to": "notify",
+      "route": "h"
+    },
+    {
+      "from": "notify",
+      "to": "push",
+      "route": "elbow"
+    },
+    {
+      "from": "reporting",
+      "to": "regulators",
+      "route": "elbow"
+    },
+    {
+      "from": "monitor",
+      "to": "sanctions",
+      "route": "elbow"
+    },
+    {
+      "from": "identity",
+      "to": "kyc",
+      "route": "margin"
+    },
+    {
+      "from": "rails",
+      "to": "processor",
+      "route": "riser",
+      "via": "limits"
+    },
+    {
+      "from": "rails",
+      "to": "bank",
+      "route": "riser",
+      "via": "limits"
+    },
+    {
+      "from": "recon",
+      "to": "bank",
+      "route": "down"
+    }
+  ],
+  "questions": [
+    {
+      "id": "S1",
+      "category": "S",
+      "tier": "decision",
+      "kind": "fork",
+      "importance": 5,
+      "q": "Is this person-to-person only, or do people also pay businesses?",
+      "decides": "Merchant onboarding, seller fees, refunds, chargebacks and tax reporting all appear or vanish.",
+      "impact": {
+        "why": "Adds or removes a second kind of account. Business profiles bring seller onboarding, fees, refunds, chargebacks and tax reporting, each with its own data and flows.",
+        "order": "Personas, the fee model and most stories depend on it, and it settles P3. It does not wait on the money questions.",
+        "shapes": [
+          {
+            "area": "data model",
+            "how": "Business adds seller profiles, fee schedules, refunds and tax records."
+          },
+          {
+            "area": "compliance",
+            "how": "Sellers need business verification (KYB) and yearly tax forms."
+          },
+          {
+            "area": "user experience",
+            "how": "Adds seller onboarding, a seller dashboard and refund flows."
+          }
+        ],
+        "hedge": {
+          "fit": "yes",
+          "how": "Give accounts a type and route fees and limits through per-type policy, so a business type can be added without changing the transfer path.",
+          "cost": "An account-type field and a policy lookup that do nothing at launch."
+        }
+      },
+      "default": "p2p",
+      "assume": "Person-to-person only at launch; business profiles come later.",
+      "options": [
+        {
+          "id": "p2p",
+          "label": "Person-to-person only",
+          "when": "the launch customer is friends splitting costs",
+          "impact": "No seller accounts, fees or tax forms. Disputes are only ever between two people.",
+          "changes": [
+            "summary:seller",
+            "summary:disputes",
+            "summary:reporting",
+            "stories:seller",
+            "data-model:business_profiles"
+          ],
+          "settles": {
+            "P3": "none"
+          }
+        },
+        {
+          "id": "business",
+          "label": "Business profiles too",
+          "when": "people are already using it to get paid and that is where revenue is",
+          "impact": "Adds seller onboarding and verification, seller fees, refunds and buyer protection, and tax reporting for sellers.",
+          "changes": [
+            "summary:seller",
+            "summary:identity",
+            "summary:limits",
+            "summary:disputes",
+            "summary:reporting",
+            "summary:regulators",
+            "stories:seller",
+            "stories:st-biz-profile",
+            "data-model:business_profiles",
+            "operations:wh-payment-completed"
+          ],
+          "settles": {
+            "P3": "profile"
+          }
+        }
+      ],
+      "targets": [
+        "summary:seller"
+      ]
+    },
+    {
+      "id": "S2",
+      "category": "S",
+      "tier": "decision",
+      "kind": "fork",
+      "importance": 5,
+      "q": "Do users hold a balance inside the app, or does every payment go straight from bank to bank?",
+      "decides": "Whether a wallet and ledger are the system of record, what licences are needed, and whether cash-out exists.",
+      "concerns": [
+        "conserved-quantities"
+      ],
+      "impact": {
+        "why": "Decides whether the system holds customer money. A stored balance makes a double-entry ledger the system of record; pass-through makes every send a rail transfer tracked through settlement.",
+        "order": "Licensing, the ledger and fronting all hang on it: M1, D1 and B4 cannot be framed until it is known whether balances exist.",
+        "shapes": [
+          {
+            "area": "data model",
+            "how": "Stored adds accounts and postings carrying amount, reason and an idempotency key, plus a cached balance per account."
+          },
+          {
+            "area": "execution model",
+            "how": "Pass-through makes each send a multi-day saga of rail callbacks; stored settles internally in one transaction."
+          },
+          {
+            "area": "compliance",
+            "how": "Holding balances brings money-transmission licensing or a partner bank arrangement."
+          },
+          {
+            "area": "operations",
+            "how": "Stored balances are re-summed from postings and checked against cached totals; pass-through reconciles rail reports."
+          }
+        ],
+        "hedge": {
+          "fit": "partly",
+          "how": "Record every movement as ledger postings from day one, with pass-through sends clearing through a suspense account. Turning on balances later adds accounts, not a new model.",
+          "cost": "A ledger to build and reconcile before anything strictly needs one."
+        }
+      },
+      "default": "stored",
+      "assume": "Users hold a balance that can be re-spent or cashed out.",
+      "options": [
+        {
+          "id": "stored",
+          "label": "Stored balance",
+          "when": "receivers should be able to re-spend at once and cash out later",
+          "impact": "The ledger becomes the system of record for customer money. Cash-out, holds and money-transmission licensing come into play.",
+          "changes": [
+            "summary:wallet",
+            "summary:ledger",
+            "summary:rails",
+            "summary:bank",
+            "summary:reporting",
+            "summary:recon",
+            "data-model:account_balances",
+            "data-model:holds",
+            "backend:ledger-svc",
+            "operations:ob-safeguarding",
+            "operations:ob-disclosures"
+          ]
+        },
+        {
+          "id": "passthrough",
+          "label": "Pass-through",
+          "when": "holding customer money is to be avoided and every payment settles bank to bank",
+          "impact": "No balances to hold. The wallet shrinks to a payment history, every send pulls and pushes through the rails, and settlement delays show to users.",
+          "changes": [
+            "summary:wallet",
+            "summary:ledger",
+            "summary:rails",
+            "summary:pay",
+            "data-model:account_balances",
+            "backend:rails-svc",
+            "operations:ob-safeguarding"
+          ],
+          "settles": {
+            "D1": "partner_mirror"
+          }
+        }
+      ],
+      "targets": [
+        "summary:wallet",
+        "data-model:account_balances"
+      ]
+    },
+    {
+      "id": "S3",
+      "category": "S",
+      "tier": "decision",
+      "kind": "fork",
+      "importance": 4,
+      "q": "Which ways in and out at launch: bank transfer, debit card, credit card, instant payout?",
+      "decides": "Which rails are integrated, how long settlement takes, and what each payment costs.",
+      "concerns": [
+        "external-finality",
+        "third-party-apis"
+      ],
+      "impact": {
+        "why": "Sets which payment rails are integrated, how long funds take to settle, and whether card data and chargebacks enter the system.",
+        "order": "Independent of the other scope questions. It settles U5 and sets the settlement windows that holds and fronting (B4) work against.",
+        "shapes": [
+          {
+            "area": "interfaces",
+            "how": "Each rail is its own processor integration with webhooks, returns and reversals."
+          },
+          {
+            "area": "compliance",
+            "how": "Card funding brings card-data scope unless a processor tokenises the cards."
+          },
+          {
+            "area": "state",
+            "how": "Each rail adds transfer states: returns, chargebacks, instant-payout failures."
+          },
+          {
+            "area": "cost",
+            "how": "Cards and instant payout carry per-transaction fees to price."
+          }
+        ],
+        "hedge": {
+          "fit": "yes",
+          "how": "Put rails behind a funding-source interface, store each rail's reference on every transfer, and move status through one settle function that rail events and settlement reports both call.",
+          "cost": "An interface shaped by one rail that cards will stretch, and rail references captured before any report is parsed."
+        }
+      },
+      "default": "bank_only",
+      "assume": "Bank transfer in and out at launch; cards later.",
+      "options": [
+        {
+          "id": "bank_only",
+          "label": "Bank transfer only",
+          "when": "cost per payment must be near zero and days of delay are acceptable",
+          "impact": "One rail to integrate. Payouts take days and returns arrive late, so holds lean longer.",
+          "changes": [
+            "summary:rails",
+            "summary:processor",
+            "summary:recon"
+          ],
+          "settles": {
+            "U5": "no_cards"
+          }
+        },
+        {
+          "id": "cards_instant",
+          "label": "Cards and instant payout too",
+          "when": "instant is the product, and fees or revenue cover the cost",
+          "impact": "Adds card funding with its chargebacks and card-data scope, and an instant-payout fee to price.",
+          "changes": [
+            "summary:rails",
+            "summary:processor",
+            "summary:disputes",
+            "summary:limits"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:rails",
+        "summary:processor"
+      ]
+    },
+    {
+      "id": "S4",
+      "category": "S",
+      "tier": "decision",
+      "kind": "fork",
+      "importance": 4,
+      "q": "Is the social feed (who paid whom, comments, likes) part of the first version?",
+      "decides": "A whole feed subsystem and its privacy model.",
+      "concerns": [
+        "fan-out-load"
+      ],
+      "impact": {
+        "why": "Adds or removes a feed subsystem: payment events fanned out into timelines, plus the privacy model that decides who sees which payment.",
+        "order": "Independent of the money path. It settles C6 and decides whether payment events need a consumer beyond the ledger.",
+        "shapes": [
+          {
+            "area": "execution model",
+            "how": "A feed consumes payment events asynchronously and fans them out to friends' timelines."
+          },
+          {
+            "area": "data model",
+            "how": "Adds feed items, comments, likes and a visibility setting per payment."
+          },
+          {
+            "area": "compliance",
+            "how": "Public payments raise privacy exposure and moderation duties."
+          }
+        ],
+        "hedge": {
+          "fit": "yes",
+          "how": "Emit a payment-completed event with a visibility field from launch; a feed can subscribe later without touching the send path.",
+          "cost": "An event and a visibility setting with no consumer at launch."
+        }
+      },
+      "default": "private",
+      "assume": "A feed ships, private by default.",
+      "options": [
+        {
+          "id": "no_feed",
+          "label": "No feed",
+          "when": "the product is a utility",
+          "impact": "The feed service, its privacy model and its event consumer drop out. Growth relies on invites alone.",
+          "changes": [
+            "summary:feed",
+            "summary:growth",
+            "summary:stream",
+            "backend:feed-svc",
+            "data-model:feed_stories",
+            "data-model:feed_items",
+            "stories:st-feed"
+          ]
+        },
+        {
+          "id": "private",
+          "label": "Feed, private by default",
+          "when": "trust matters more than virality",
+          "impact": "The feed shows your own and friends' activity unless you opt in. Less viral reach, lower privacy risk.",
+          "changes": [
+            "summary:feed",
+            "summary:growth",
+            "data-model:feed_stories",
+            "stories:st-feed"
+          ],
+          "settles": {
+            "C6": "friends"
+          }
+        },
+        {
+          "id": "public",
+          "label": "Feed, public by default",
+          "when": "the feed is the growth loop",
+          "impact": "The feed becomes the growth loop. Privacy controls, abuse reports and moderation become core.",
+          "changes": [
+            "summary:feed",
+            "summary:growth",
+            "summary:support",
+            "summary:policy",
+            "data-model:feed_stories",
+            "stories:st-feed"
+          ],
+          "settles": {
+            "C6": "public"
+          }
+        }
+      ],
+      "targets": [
+        "summary:feed"
+      ]
+    },
+    {
+      "id": "S5",
+      "category": "S",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 3,
+      "q": "Beyond \"send\": requests, bill splitting, recurring or scheduled payments?",
+      "decides": "A scheduler and multi-step payment state.",
+      "default": "requests",
+      "assume": "Requests and splits are in; scheduled payments are not.",
+      "options": [
+        {
+          "id": "send_only",
+          "label": "Send only",
+          "impact": "No request or schedule state. The scheduler handles only expiry and sweeps.",
+          "changes": [
+            "summary:requests",
+            "summary:scheduler",
+            "data-model:payment_requests",
+            "data-model:scheduled_payments",
+            "backend:requests-svc"
+          ]
+        },
+        {
+          "id": "requests",
+          "label": "Requests and splits",
+          "impact": "Adds request objects with their own states and reminders, but no timers that move money.",
+          "changes": [
+            "summary:requests",
+            "summary:notify",
+            "data-model:payment_requests",
+            "data-model:split_groups",
+            "backend:requests-svc"
+          ]
+        },
+        {
+          "id": "scheduled",
+          "label": "Requests, splits and scheduled payments",
+          "impact": "Adds a timer-driven payment path that must cope with retries and insufficient funds at run time.",
+          "changes": [
+            "summary:requests",
+            "summary:scheduler",
+            "summary:pay",
+            "data-model:scheduled_payments",
+            "backend:scheduler"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:requests",
+        "summary:scheduler"
+      ]
+    },
+    {
+      "id": "M1",
+      "category": "M",
+      "tier": "decision",
+      "depends": [
+        {
+          "question": "S2",
+          "is": [
+            "stored"
+          ]
+        }
+      ],
+      "kind": "fork",
+      "importance": 5,
+      "q": "Who legally holds customer money: us under our own licences, or a partner bank on our behalf?",
+      "decides": "Whether our ledger or the partner's is the record of truth, how much the partner's API dictates, and the launch timeline.",
+      "impact": {
+        "why": "Sets whose records are legally authoritative, and how much of onboarding, limits and reporting a partner's API and programme rules dictate.",
+        "order": "Only open once balances exist (S2). It can settle D1: holding money under our own licences means running our own ledger.",
+        "shapes": [
+          {
+            "area": "compliance",
+            "how": "Own licences mean licensing, audits and reporting in every jurisdiction; a partner bank moves much of that into programme rules."
+          },
+          {
+            "area": "interfaces",
+            "how": "A partner puts its API in the money path: account opening, transfers and limits go through it."
+          },
+          {
+            "area": "operations",
+            "how": "Own licences need regulator-grade controls and record keeping run in-house."
+          }
+        ],
+        "hedge": {
+          "fit": "partly",
+          "how": "Put a provider adapter between our ledger and the bank, and keep our own ledger either way, so the holder of funds can change.",
+          "cost": "An abstraction over a single provider. Moving funds and accounts later is still a regulated migration, not a code change."
+        }
+      },
+      "default": "sponsor",
+      "assume": "A sponsor bank holds customer funds on our behalf.",
+      "options": [
+        {
+          "id": "sponsor",
+          "label": "Partner bank on our behalf",
+          "when": "launch speed matters and we accept its rules, limits and oversight",
+          "impact": "The partner's API and programme rules shape onboarding, limits and reporting, and the partner can change its terms.",
+          "changes": [
+            "summary:bank",
+            "summary:ledger",
+            "summary:identity",
+            "summary:limits",
+            "summary:reporting",
+            "operations:reg-licensing",
+            "operations:ob-exam",
+            "backend:ext-bank"
+          ]
+        },
+        {
+          "id": "own",
+          "label": "Us, under our own licences",
+          "when": "control and margin justify a much longer path to launch",
+          "impact": "We carry licensing in every jurisdiction, our ledger is the legal record, and compliance reporting is ours end to end.",
+          "changes": [
+            "summary:bank",
+            "summary:ledger",
+            "summary:reporting",
+            "summary:regulators",
+            "summary:monitor",
+            "operations:reg-licensing",
+            "operations:ob-safeguarding",
+            "operations:ob-exam",
+            "backend:ext-bank"
+          ],
+          "settles": {
+            "D1": "own"
+          }
+        }
+      ],
+      "targets": [
+        "summary:ledger",
+        "summary:bank"
+      ]
+    },
+    {
+      "id": "M2",
+      "category": "M",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 4,
+      "q": "Which countries, states and currencies at launch?",
+      "decides": "Licensing per jurisdiction, currency conversion, data residency and per-region rules.",
+      "default": "one_country",
+      "assume": "One country, one currency.",
+      "options": [
+        {
+          "id": "one_country",
+          "label": "One country, one currency",
+          "impact": "One licence regime and one currency. No conversion and no residency split.",
+          "changes": [
+            "summary:policy",
+            "summary:reporting"
+          ]
+        },
+        {
+          "id": "by_state",
+          "label": "One country, licensed region by region",
+          "impact": "Rules vary by region, so limits and onboarding become per-region configuration.",
+          "changes": [
+            "summary:policy",
+            "summary:limits",
+            "summary:reporting",
+            "summary:regulators"
+          ]
+        },
+        {
+          "id": "multi_country",
+          "label": "Several countries",
+          "impact": "Currency conversion, per-country licences and data residency enter the design.",
+          "changes": [
+            "summary:policy",
+            "summary:ledger",
+            "summary:reporting",
+            "summary:regulators",
+            "summary:rails"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:policy",
+        "summary:reporting",
+        "summary:regulators"
+      ]
+    },
+    {
+      "id": "M3",
+      "category": "M",
+      "tier": "decision",
+      "kind": "fork",
+      "importance": 5,
+      "q": "What can an unverified user do, and what triggers identity verification?",
+      "decides": "Sign-up friction, limit tiers, and whether the identity vendor sits in the sign-up path or later.",
+      "concerns": [
+        "identity-verification"
+      ],
+      "impact": {
+        "why": "Decides whether identity verification sits in the sign-up path or is triggered later by thresholds, which sets the limit model and how account state changes over time.",
+        "order": "Sign-up, limits and the configuration model wait on it, and it settles G2 or K1. It is independent of who holds the money.",
+        "shapes": [
+          {
+            "area": "state",
+            "how": "Progressive tiers need a verification level per account and running totals against limits."
+          },
+          {
+            "area": "execution model",
+            "how": "Up front is a blocking vendor call at sign-up; progressive triggers checks asynchronously at thresholds."
+          },
+          {
+            "area": "user experience",
+            "how": "Up front adds friction before first use; progressive interrupts users when a limit is reached."
+          }
+        ],
+        "hedge": {
+          "fit": "partly",
+          "how": "A tier on every account and one limit check before every money action. Verifying up front is then a starting tier with zero limits until checks pass.",
+          "cost": "A tier and limit engine even if one tier is used; switching later changes onboarding, and existing low-tier users must be asked to verify."
+        }
+      },
+      "default": "progressive",
+      "assume": "Small limits before verification; checks are triggered by thresholds.",
+      "options": [
+        {
+          "id": "upfront",
+          "label": "Verify up front",
+          "when": "the partner or regulator requires it before any money moves",
+          "impact": "The verification vendor sits in the sign-up path. No money moves for an unverified account, and new users wait minutes to days before their first send.",
+          "changes": [
+            "summary:identity",
+            "summary:kyc",
+            "summary:growth",
+            "data-model:kyc_verifications",
+            "backend:identity-svc",
+            "backend:ext-kyc",
+            "stories:st-kyc",
+            "operations:ob-cip"
+          ],
+          "settles": {
+            "G2": "verify_first"
+          }
+        },
+        {
+          "id": "progressive",
+          "label": "Progressive tiers",
+          "when": "activation matters most and small unverified limits are allowed",
+          "impact": "Accounts start with small limits and verification is triggered by thresholds, so tiers become core configuration.",
+          "changes": [
+            "summary:identity",
+            "summary:kyc",
+            "summary:limits",
+            "summary:policy",
+            "summary:growth",
+            "data-model:kyc_verifications",
+            "backend:identity-svc",
+            "backend:limits-svc",
+            "stories:st-kyc",
+            "operations:ev-kyc-decided"
+          ],
+          "settles": {
+            "K1": "configurable"
+          }
+        }
+      ],
+      "targets": [
+        "summary:identity",
+        "summary:limits",
+        "summary:kyc",
+        "backend:identity-svc",
+        "data-model:kyc_verifications"
+      ]
+    },
+    {
+      "id": "M4",
+      "category": "M",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 4,
+      "q": "Who absorbs fraud and unauthorised-payment losses: us, the partner, or the user?",
+      "decides": "How much risk decisioning sits in the payment path, how long funds are held, and how much dispute tooling is built.",
+      "default": "us",
+      "assume": "We absorb fraud losses within limits.",
+      "options": [
+        {
+          "id": "us",
+          "label": "We do",
+          "impact": "Risk decisions move into the payment path, holds lengthen, and dispute tooling is core.",
+          "changes": [
+            "summary:risk",
+            "summary:disputes",
+            "summary:pay"
+          ]
+        },
+        {
+          "id": "partner",
+          "label": "The partner bank or processor",
+          "impact": "The partner's risk rules apply. Ours can be lighter and run after the payment.",
+          "changes": [
+            "summary:risk",
+            "summary:bank"
+          ]
+        },
+        {
+          "id": "user",
+          "label": "The user, within legal limits",
+          "impact": "Clear terms and evidence trails matter most; consumer-protection rules still cap what can be passed on.",
+          "changes": [
+            "summary:disputes",
+            "summary:support"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:disputes",
+        "summary:risk"
+      ]
+    },
+    {
+      "id": "M5",
+      "category": "M",
+      "tier": "assumption",
+      "depends": [
+        {
+          "question": "D2"
+        }
+      ],
+      "kind": "question",
+      "importance": 4,
+      "q": "Sanctions screening and transaction monitoring: bought or built, and does it block the payment or run after it?",
+      "decides": "A synchronous call in the payment path against an asynchronous pipeline with case management.",
+      "default": "buy_sync",
+      "assume": "Screening is bought and blocks the payment; monitoring runs after.",
+      "options": [
+        {
+          "id": "buy_sync",
+          "label": "Bought, and screening blocks the payment",
+          "impact": "A vendor call sits in the payment path with a latency budget and a fallback for when it is down.",
+          "changes": [
+            "summary:risk",
+            "summary:sanctions",
+            "summary:pay"
+          ]
+        },
+        {
+          "id": "buy_async",
+          "label": "Bought, and everything runs after",
+          "impact": "Payments complete first. A case queue and freeze tooling catch problems after the fact.",
+          "changes": [
+            "summary:monitor",
+            "summary:analyst",
+            "summary:console"
+          ]
+        },
+        {
+          "id": "build",
+          "label": "Built in-house",
+          "impact": "Watchlist ingestion, matching and case management become our systems to run and audit.",
+          "changes": [
+            "summary:monitor",
+            "summary:sanctions",
+            "summary:analyst",
+            "summary:console"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:analyst",
+        "summary:risk",
+        "summary:monitor",
+        "summary:sanctions"
+      ]
+    },
+    {
+      "id": "M6",
+      "category": "M",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 3,
+      "q": "What reporting and record-keeping is required: tax forms for sellers, suspicious-activity reports, retention period, card-data security scope?",
+      "decides": "Compliance reporting, immutable history, and whether a vendor tokenises card data to keep it out of our systems.",
+      "default": "sar_retention",
+      "assume": "Suspicious-activity reports and record retention; no seller tax forms yet.",
+      "options": [
+        {
+          "id": "sar_retention",
+          "label": "Retention and suspicious-activity reports",
+          "impact": "One reporting pipeline over ledger history, and a retention policy.",
+          "changes": [
+            "summary:reporting",
+            "summary:regulators"
+          ]
+        },
+        {
+          "id": "plus_tax",
+          "label": "Also seller tax forms",
+          "impact": "Adds per-seller income aggregation and annual filings.",
+          "changes": [
+            "summary:reporting",
+            "summary:regulators",
+            "summary:seller"
+          ]
+        },
+        {
+          "id": "plus_card",
+          "label": "Also card-data security scope",
+          "impact": "Card data in our systems pulls the payment path into a security audit unless a vendor tokenises it.",
+          "changes": [
+            "summary:reporting",
+            "summary:processor",
+            "summary:gateway"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:reporting",
+        "summary:regulators"
+      ]
+    },
+    {
+      "id": "P1",
+      "category": "P",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 3,
+      "q": "Who is the launch customer: friends splitting costs, people getting paid for work or goods, or one specific community such as a campus or a marketplace?",
+      "decides": "Which flows are core and how network density is built.",
+      "default": "friends",
+      "assume": "Friends splitting costs.",
+      "options": [
+        {
+          "id": "friends",
+          "label": "Friends splitting costs",
+          "impact": "Send, request and split are core. Network density comes from contacts and invites.",
+          "changes": [
+            "summary:sender",
+            "summary:receiver",
+            "summary:requests",
+            "summary:growth"
+          ]
+        },
+        {
+          "id": "paid_work",
+          "label": "People paid for work or goods",
+          "impact": "Seller-like flows, receipts and fast payout matter from day one.",
+          "changes": [
+            "summary:receiver",
+            "summary:seller",
+            "summary:rails"
+          ]
+        },
+        {
+          "id": "community",
+          "label": "One specific community",
+          "impact": "Onboarding and growth target one closed network, such as a campus, so density comes quickly.",
+          "changes": [
+            "summary:growth",
+            "summary:identity"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:sender"
+      ]
+    },
+    {
+      "id": "P2",
+      "category": "P",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 4,
+      "q": "Can you pay someone who has no account yet?",
+      "decides": "Pending payments, a claim flow, expiry and refund, and unclaimed money.",
+      "default": "claim",
+      "assume": "Yes: unclaimed payments expire and refund after 14 days.",
+      "options": [
+        {
+          "id": "accounts_only",
+          "label": "Only people with accounts",
+          "impact": "No pending payments, claim flow or expiry. Invites carry no money.",
+          "changes": [
+            "summary:guest",
+            "summary:growth",
+            "summary:scheduler",
+            "data-model:pending_claims",
+            "stories:st-claim",
+            "stories:st-pay-nonuser",
+            "agents:cancel-unclaimed"
+          ]
+        },
+        {
+          "id": "claim",
+          "label": "Yes, with a claim flow",
+          "impact": "Adds pending payments, a claim link, expiry and refund, and handling for unclaimed money.",
+          "changes": [
+            "summary:guest",
+            "summary:growth",
+            "summary:scheduler",
+            "summary:ledger",
+            "summary:notify",
+            "data-model:pending_claims",
+            "stories:st-claim",
+            "stories:st-pay-nonuser",
+            "agents:cancel-unclaimed"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:guest",
+        "summary:growth",
+        "summary:scheduler",
+        "data-model:pending_claims"
+      ]
+    },
+    {
+      "id": "P3",
+      "category": "P",
+      "tier": "assumption",
+      "depends": [
+        {
+          "question": "S1"
+        }
+      ],
+      "kind": "question",
+      "importance": 3,
+      "q": "Is there a seller or business profile with different rules for fees, buyer protection and tax?",
+      "decides": "Account types, the fee model and refunds.",
+      "default": "none",
+      "assume": "No separate business profile at launch.",
+      "options": [
+        {
+          "id": "none",
+          "label": "No separate profile",
+          "impact": "One account type and one fee model.",
+          "changes": [
+            "summary:seller"
+          ]
+        },
+        {
+          "id": "profile",
+          "label": "A business profile",
+          "impact": "Account types, with fees, buyer protection and tax rules that differ per type.",
+          "changes": [
+            "summary:seller",
+            "summary:limits",
+            "summary:disputes",
+            "summary:reporting"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:seller"
+      ]
+    },
+    {
+      "id": "P4",
+      "category": "P",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 3,
+      "q": "Which internal roles need tooling on day one: support, risk and compliance, finance?",
+      "decides": "How much back office is in the first build.",
+      "default": "all_three",
+      "assume": "Support, risk and finance all need tools on day one.",
+      "options": [
+        {
+          "id": "support_only",
+          "label": "Support only",
+          "impact": "A thin console. Risk and finance work from vendor dashboards and exports.",
+          "changes": [
+            "summary:console",
+            "summary:support"
+          ]
+        },
+        {
+          "id": "all_three",
+          "label": "Support, risk and finance",
+          "impact": "The console needs role-bounded access, case queues and a reconciliation view on day one.",
+          "changes": [
+            "summary:console",
+            "summary:support",
+            "summary:analyst",
+            "summary:finops",
+            "summary:disputes",
+            "summary:recon"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:support",
+        "summary:analyst",
+        "summary:finops",
+        "summary:console",
+        "backend:console-svc"
+      ]
+    },
+    {
+      "id": "P5",
+      "category": "P",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 4,
+      "q": "For each persona, when is a payment \"done\": when the sender sees success, or when the receiver can spend or withdraw it?",
+      "decides": "Instant availability, and with it how much money the company fronts.",
+      "default": "spendable",
+      "assume": "Done when the receiver can spend it, within a capped amount.",
+      "options": [
+        {
+          "id": "sender_success",
+          "label": "When the sender sees success",
+          "impact": "Receiver funds may stay pending until settlement. Simpler, and less exposure.",
+          "changes": [
+            "summary:pay",
+            "summary:wallet"
+          ]
+        },
+        {
+          "id": "spendable",
+          "label": "When the receiver can spend it",
+          "impact": "Funds are available before settlement, so the company fronts money and holds and clawback become core.",
+          "changes": [
+            "summary:pay",
+            "summary:wallet",
+            "summary:ledger",
+            "summary:risk",
+            "summary:recon"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:receiver",
+        "summary:pay",
+        "summary:wallet"
+      ]
+    },
+    {
+      "id": "C1",
+      "category": "C",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 4,
+      "q": "Is a sent payment final, or can it be cancelled or reversed? By whom, and for how long?",
+      "decides": "The payment state machine, reversal entries and what support staff may do.",
+      "default": "cancel_unclaimed",
+      "assume": "Final once claimed; cancellable while unclaimed.",
+      "options": [
+        {
+          "id": "final",
+          "label": "Final once sent",
+          "impact": "A simpler state machine. Mistakes go to support and come back as new payments.",
+          "changes": [
+            "summary:pay",
+            "summary:support"
+          ]
+        },
+        {
+          "id": "cancel_unclaimed",
+          "label": "Cancellable while unclaimed",
+          "impact": "Adds cancel and pending states and a timer per pending payment.",
+          "changes": [
+            "summary:pay",
+            "summary:scheduler",
+            "summary:ledger"
+          ]
+        },
+        {
+          "id": "reversible",
+          "label": "Reversible by support",
+          "impact": "Reversing entries, approval limits for staff and an audit trail become core.",
+          "changes": [
+            "summary:pay",
+            "summary:ledger",
+            "summary:console",
+            "summary:support"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:sender",
+        "summary:pay"
+      ]
+    },
+    {
+      "id": "C3",
+      "category": "C",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 5,
+      "q": "What must happen on a double tap, a retry, or a timeout from the bank?",
+      "decides": "Idempotency keys, handling of unknown outcomes, and reconciliation.",
+      "default": "never_twice",
+      "assume": "A payment is never applied twice, even across timeouts.",
+      "options": [
+        {
+          "id": "never_twice",
+          "label": "Never twice, even on a timeout",
+          "impact": "Idempotency keys end to end, an unknown-outcome state, and reconciliation with the rails.",
+          "changes": [
+            "summary:gateway",
+            "summary:pay",
+            "summary:rails",
+            "summary:recon",
+            "data-model:idempotency_keys",
+            "data-model:payments.client_reference",
+            "backend:gateway",
+            "backend:pay-svc",
+            "operations:cp-idempotency",
+            "operations:al-duplicate-money"
+          ]
+        },
+        {
+          "id": "fix_after",
+          "label": "Duplicates possible, reversed afterwards",
+          "impact": "A simpler path, but support and reversal tooling absorb the cost.",
+          "changes": [
+            "summary:support",
+            "summary:ledger",
+            "summary:disputes",
+            "operations:pb-duplicate-money"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:gateway",
+        "summary:pay",
+        "data-model:idempotency_keys",
+        "backend:gateway"
+      ]
+    },
+    {
+      "id": "C5",
+      "category": "C",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 3,
+      "q": "How are disputes and \"I did not make this payment\" claims handled, and how fast?",
+      "decides": "Case management and provisional-credit entries in the ledger.",
+      "default": "regulated",
+      "assume": "Regulated timelines with provisional credit.",
+      "options": [
+        {
+          "id": "by_hand",
+          "label": "Support handles them by hand",
+          "impact": "A case list in the console and no provisional credit.",
+          "changes": [
+            "summary:console",
+            "summary:disputes",
+            "summary:support"
+          ]
+        },
+        {
+          "id": "regulated",
+          "label": "Regulated timelines with provisional credit",
+          "impact": "Case management with deadlines, and provisional-credit entries in the ledger.",
+          "changes": [
+            "summary:disputes",
+            "summary:ledger",
+            "summary:console",
+            "summary:scheduler"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:support",
+        "summary:disputes",
+        "backend:cases-svc"
+      ]
+    },
+    {
+      "id": "C6",
+      "category": "C",
+      "tier": "assumption",
+      "depends": [
+        {
+          "question": "S4",
+          "is": [
+            "private",
+            "public"
+          ]
+        }
+      ],
+      "kind": "question",
+      "importance": 3,
+      "q": "What is the default visibility of a payment: public, friends only, or private?",
+      "decides": "The feed's privacy model. Hard to change later without losing trust.",
+      "default": "friends",
+      "assume": "Friends only.",
+      "options": [
+        {
+          "id": "public",
+          "label": "Public",
+          "impact": "The widest feed reach; privacy controls and abuse handling are core.",
+          "changes": [
+            "summary:feed",
+            "summary:policy"
+          ]
+        },
+        {
+          "id": "friends",
+          "label": "Friends only",
+          "impact": "The feed depends on a friend graph.",
+          "changes": [
+            "summary:feed",
+            "summary:growth"
+          ]
+        },
+        {
+          "id": "private",
+          "label": "Private",
+          "impact": "The feed shows only your own activity unless you opt in, so it brings little growth.",
+          "changes": [
+            "summary:feed"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:feed"
+      ]
+    },
+    {
+      "id": "B1",
+      "category": "B",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 4,
+      "q": "How many users, payments per day and dollars per day at launch and in three years?",
+      "decides": "One database or a partitioned ledger. One of the few places arithmetic picks the design.",
+      "default": "million",
+      "assume": "1 million users and 1 million payments a day at launch; 20 million users in three years.",
+      "options": [
+        {
+          "id": "million",
+          "label": "About a million users and payments a day",
+          "impact": "One primary database for the ledger, with replicas. Choose the partition key now and split later.",
+          "changes": [
+            "summary:ledger",
+            "summary:analytics"
+          ]
+        },
+        {
+          "id": "tens_of_millions",
+          "label": "Tens of millions from the start",
+          "impact": "The ledger is partitioned from day one, and hot accounts need handling.",
+          "changes": [
+            "summary:ledger",
+            "summary:wallet",
+            "summary:stream",
+            "summary:analytics"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:ledger",
+        "summary:analytics"
+      ]
+    },
+    {
+      "id": "B2",
+      "category": "B",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 3,
+      "q": "What do peaks look like: rent day, weekends, holidays?",
+      "decides": "Queue buffering, capacity, and whether partner rate limits bind.",
+      "default": "spiky",
+      "assume": "Sharp peaks around rent day and holidays.",
+      "options": [
+        {
+          "id": "steady",
+          "label": "A few times the average",
+          "impact": "Plain autoscaling, no special buffering.",
+          "changes": [
+            "summary:gateway"
+          ]
+        },
+        {
+          "id": "spiky",
+          "label": "Sharp peaks: rent day, holidays",
+          "impact": "Queue buffering in front of the rails, and partner rate limits matter.",
+          "changes": [
+            "summary:gateway",
+            "summary:rails",
+            "summary:stream",
+            "summary:pay"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:gateway"
+      ]
+    },
+    {
+      "id": "B4",
+      "category": "B",
+      "tier": "decision",
+      "depends": [
+        {
+          "question": "S2",
+          "is": [
+            "stored"
+          ]
+        }
+      ],
+      "kind": "question",
+      "importance": 4,
+      "q": "How much money can the company front? If the receiver can spend at once but the bank pull settles days later or fails, we are lending.",
+      "decides": "Instant against delayed availability, hold rules, and what happens when a bank pull fails after the receiver already has the money: negative balances, clawback and collections.",
+      "concerns": [
+        "external-finality"
+      ],
+      "impact": {
+        "why": "Sets whether receivers can spend money before the bank pull settles. Fronting makes the company a lender, with exposure tracking, holds, clawback and collections.",
+        "order": "Only open when balances exist (S2). Hold rules, pending balance states and the loss reserve follow from it.",
+        "shapes": [
+          {
+            "area": "state",
+            "how": "Fronting needs per-user exposure, pending and available balances, and recovery state for failed pulls."
+          },
+          {
+            "area": "data model",
+            "how": "Adds holds, exposure limits and negative-balance records."
+          },
+          {
+            "area": "cost",
+            "how": "Fronted amounts that fail to settle become losses, so a reserve has to be sized."
+          },
+          {
+            "area": "operations",
+            "how": "Clawback and collections become a workflow with its own queue."
+          }
+        ],
+        "hedge": {
+          "fit": "yes",
+          "how": "Record every incoming pull as a pending posting with its rail reference and expected settle date, and release funds through one availability rule. Fronting is that rule's per-user cap, which can be zero.",
+          "cost": "Pending and available balances and settlement-driven state changes even when nothing is fronted; collections are built when the cap rises."
+        }
+      },
+      "default": "capped",
+      "assume": "Up to $500 per user is available before settlement.",
+      "options": [
+        {
+          "id": "none",
+          "label": "Nothing: funds arrive when settled",
+          "impact": "No credit exposure; receivers wait for settlement.",
+          "changes": [
+            "summary:wallet",
+            "summary:pay",
+            "summary:scheduler",
+            "data-model:holds"
+          ]
+        },
+        {
+          "id": "capped",
+          "label": "A capped amount per user",
+          "impact": "Instant availability up to a limit, exposure tracked per user, holds above it.",
+          "changes": [
+            "summary:wallet",
+            "summary:limits",
+            "summary:risk",
+            "summary:policy",
+            "data-model:holds",
+            "backend:limits-svc"
+          ]
+        },
+        {
+          "id": "everything",
+          "label": "Front everything",
+          "impact": "Instant for everyone. Loss reserves, clawback and collections are core, and every failed pull after release is a loss to recover.",
+          "changes": [
+            "summary:wallet",
+            "summary:ledger",
+            "summary:risk",
+            "summary:recon",
+            "summary:disputes",
+            "operations:rk-return-loss"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:receiver",
+        "summary:wallet",
+        "summary:recon"
+      ]
+    },
+    {
+      "id": "B5",
+      "category": "B",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 3,
+      "q": "What does an hour of downtime cost, and may payments queue when a rail or partner is down?",
+      "decides": "Redundancy, a second partner, and a degraded mode.",
+      "default": "queue",
+      "assume": "Payments queue and retry when a rail is down.",
+      "options": [
+        {
+          "id": "queue",
+          "label": "Queue and retry later",
+          "impact": "Accepted payments wait in a durable queue with clear pending states.",
+          "changes": [
+            "summary:pay",
+            "summary:rails",
+            "summary:stream"
+          ]
+        },
+        {
+          "id": "second_partner",
+          "label": "Fail over to a second partner",
+          "impact": "Two integrations, routing rules and per-partner reconciliation.",
+          "changes": [
+            "summary:rails",
+            "summary:processor",
+            "summary:bank",
+            "summary:recon"
+          ]
+        },
+        {
+          "id": "accept",
+          "label": "Accept the downtime",
+          "impact": "Single partner, status messaging only.",
+          "changes": [
+            "summary:rails"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:rails"
+      ]
+    },
+    {
+      "id": "G1",
+      "category": "G",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 3,
+      "q": "What is the growth loop: paying non-users, contact matching, QR codes, the public feed, referral bonuses?",
+      "decides": "An invites service, contact upload and its privacy handling, and the claim flow.",
+      "default": "pay_nonusers",
+      "assume": "Paying people who have not joined yet.",
+      "options": [
+        {
+          "id": "pay_nonusers",
+          "label": "Paying non-users",
+          "impact": "The claim flow and invites carry growth; links and notifications are the way in.",
+          "changes": [
+            "summary:growth",
+            "summary:guest",
+            "summary:notify"
+          ]
+        },
+        {
+          "id": "contacts",
+          "label": "Contact matching and QR codes",
+          "impact": "Contact upload with privacy handling, and a lookup service.",
+          "changes": [
+            "summary:growth",
+            "summary:identity"
+          ]
+        },
+        {
+          "id": "feed",
+          "label": "The public feed",
+          "impact": "Feed visibility defaults decide reach.",
+          "changes": [
+            "summary:feed",
+            "summary:growth"
+          ]
+        },
+        {
+          "id": "referrals",
+          "label": "Referral bonuses",
+          "impact": "Promotional balances in the ledger and fake-account detection.",
+          "changes": [
+            "summary:growth",
+            "summary:ledger",
+            "summary:risk"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:guest",
+        "summary:growth",
+        "summary:notify"
+      ]
+    },
+    {
+      "id": "G2",
+      "category": "G",
+      "tier": "assumption",
+      "depends": [
+        {
+          "question": "M3"
+        }
+      ],
+      "kind": "question",
+      "importance": 3,
+      "q": "What is the activation moment, and how little can we ask for before it? Can someone send before linking a bank, or before identity checks?",
+      "decides": "Progressive verification and tiered limits.",
+      "default": "link_first",
+      "assume": "A bank must be linked before the first send; verification comes later.",
+      "options": [
+        {
+          "id": "send_first",
+          "label": "Send before linking a bank or verifying",
+          "impact": "The smallest ask before value, with tight unverified limits and progressive checks.",
+          "changes": [
+            "summary:identity",
+            "summary:limits",
+            "summary:growth"
+          ]
+        },
+        {
+          "id": "link_first",
+          "label": "Link a bank before the first send",
+          "impact": "More drop-off at sign-up, simpler risk.",
+          "changes": [
+            "summary:identity",
+            "summary:rails"
+          ]
+        },
+        {
+          "id": "verify_first",
+          "label": "Verify identity before anything",
+          "impact": "The verification vendor sits in sign-up; the slowest activation.",
+          "changes": [
+            "summary:identity",
+            "summary:kyc"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:sender",
+        "summary:identity"
+      ]
+    },
+    {
+      "id": "G3",
+      "category": "G",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 3,
+      "q": "Where does revenue come from: instant cash-out fee, card funding fee, seller fee, card interchange, interest on balances?",
+      "decides": "The fee model, revenue accounts in the ledger, and pricing configuration.",
+      "default": "instant_fee",
+      "assume": "Revenue from an instant cash-out fee.",
+      "options": [
+        {
+          "id": "instant_fee",
+          "label": "Instant cash-out fee",
+          "impact": "Fee rules on payouts and a revenue account in the ledger.",
+          "changes": [
+            "summary:limits",
+            "summary:ledger",
+            "summary:rails"
+          ]
+        },
+        {
+          "id": "card_fee",
+          "label": "Card funding fee",
+          "impact": "A fee at send time when the payment is card-funded.",
+          "changes": [
+            "summary:limits",
+            "summary:pay"
+          ]
+        },
+        {
+          "id": "seller_fee",
+          "label": "Seller fees",
+          "impact": "Needs business profiles.",
+          "changes": [
+            "summary:seller",
+            "summary:limits"
+          ]
+        },
+        {
+          "id": "interest",
+          "label": "Interest on balances",
+          "impact": "Needs stored balances and a partner that shares interest.",
+          "changes": [
+            "summary:wallet",
+            "summary:bank"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:limits"
+      ]
+    },
+    {
+      "id": "G4",
+      "category": "G",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 2,
+      "q": "Are there sign-up or referral rewards?",
+      "decides": "Promotional balances in the ledger and detection of fake-account farming.",
+      "default": "none",
+      "assume": "No sign-up or referral rewards at launch.",
+      "options": [
+        {
+          "id": "none",
+          "label": "No rewards",
+          "impact": "No promotional balances.",
+          "changes": [
+            "summary:growth"
+          ]
+        },
+        {
+          "id": "rewards",
+          "label": "Sign-up and referral rewards",
+          "impact": "Promotional balances in the ledger and detection of fake-account farming.",
+          "changes": [
+            "summary:growth",
+            "summary:ledger",
+            "summary:risk",
+            "summary:analytics"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:growth"
+      ]
+    },
+    {
+      "id": "K1",
+      "category": "K",
+      "tier": "assumption",
+      "depends": [
+        {
+          "question": "M3"
+        }
+      ],
+      "kind": "fork",
+      "importance": 4,
+      "q": "Which rules must change without a release (limits, fees, hold periods, risk thresholds), and along which dimensions (verification tier, region, funding source, cohort)?",
+      "decides": "A policy engine against hard-coded rules.",
+      "default": "configurable",
+      "assume": "Limits, fees and hold periods are data, changed without a release.",
+      "options": [
+        {
+          "id": "in_code",
+          "label": "In code",
+          "when": "one region, one tier, rules rarely change",
+          "impact": "Limits and fees ship with releases. No policy store and no approval flow.",
+          "changes": [
+            "summary:policy",
+            "summary:limits",
+            "summary:console",
+            "backend:policy-svc"
+          ]
+        },
+        {
+          "id": "configurable",
+          "label": "Configurable",
+          "when": "rules vary by region, tier and funding source, or will be tested as experiments",
+          "impact": "A policy store read on the payment path, with versions, approval and audit.",
+          "changes": [
+            "summary:policy",
+            "summary:limits",
+            "summary:console",
+            "summary:risk",
+            "backend:policy-svc",
+            "data-model:policy_rules",
+            "data-model:policy_changes",
+            "operations:ev-policy-changed",
+            "operations:au-policy-change",
+            "operations:cp-policy"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:limits",
+        "summary:policy",
+        "backend:policy-svc"
+      ]
+    },
+    {
+      "id": "K2",
+      "category": "K",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 3,
+      "q": "Who may change those rules, and what approval and audit trail is required?",
+      "decides": "A configuration console with two-person approval and an audit log.",
+      "default": "two_person",
+      "assume": "Risk and finance staff, with two-person approval.",
+      "options": [
+        {
+          "id": "engineers",
+          "label": "Engineers, through code review",
+          "impact": "Change control is the deploy process.",
+          "changes": [
+            "summary:policy"
+          ]
+        },
+        {
+          "id": "two_person",
+          "label": "Staff, with two-person approval",
+          "impact": "Console screens for rule changes and approvals, and an audit log.",
+          "changes": [
+            "summary:console",
+            "summary:policy"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:console",
+        "summary:policy"
+      ]
+    },
+    {
+      "id": "K3",
+      "category": "K",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 2,
+      "q": "What can users set: privacy default, notification preferences, default funding source, automatic cash-out, app lock?",
+      "decides": "A settings store that is read on the payment path.",
+      "default": "minimal",
+      "assume": "Users set privacy and notification preferences only.",
+      "options": [
+        {
+          "id": "minimal",
+          "label": "Notifications and privacy only",
+          "impact": "A small settings store read by the feed and notifications.",
+          "changes": [
+            "summary:apps",
+            "summary:notify",
+            "summary:feed"
+          ]
+        },
+        {
+          "id": "payment_path",
+          "label": "Also funding source and automatic cash-out",
+          "impact": "Settings are read on the payment path and must be consistent with it.",
+          "changes": [
+            "summary:apps",
+            "summary:pay",
+            "summary:rails"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:apps",
+        "summary:notify",
+        "summary:push"
+      ]
+    },
+    {
+      "id": "K4",
+      "category": "K",
+      "tier": "assumption",
+      "kind": "fork",
+      "importance": 4,
+      "q": "Will there be more than one bank partner or processor, with routing rules between them?",
+      "decides": "A rails abstraction, per-partner configuration and failover.",
+      "default": "one",
+      "assume": "One provider at launch.",
+      "options": [
+        {
+          "id": "one",
+          "label": "One provider",
+          "when": "cost and launch speed matter more than resilience",
+          "impact": "One integration. An outage at the provider stops money moving.",
+          "changes": [
+            "summary:rails",
+            "summary:processor"
+          ]
+        },
+        {
+          "id": "several",
+          "label": "Several providers with routing",
+          "when": "an outage or a lost partner would be fatal",
+          "impact": "A rails abstraction with routing rules, per-partner configuration, failover and reconciliation.",
+          "changes": [
+            "summary:rails",
+            "summary:processor",
+            "summary:bank",
+            "summary:recon",
+            "summary:policy",
+            "backend:rails-svc",
+            "backend:ext-bank",
+            "data-model:rail_transfers",
+            "operations:pb-rail-outage"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:rails"
+      ]
+    },
+    {
+      "id": "K5",
+      "category": "K",
+      "tier": "assumption",
+      "kind": "fork",
+      "importance": 4,
+      "q": "Is this one app, or a platform other companies embed under their own brand?",
+      "decides": "Multi-tenancy, a partner API and a full control plane.",
+      "default": "first_party",
+      "assume": "Our own apps only.",
+      "options": [
+        {
+          "id": "first_party",
+          "label": "First-party API",
+          "when": "one brand, one set of rules",
+          "impact": "One tenant. The API serves our apps only.",
+          "changes": [
+            "summary:gateway"
+          ]
+        },
+        {
+          "id": "platform",
+          "label": "Partner platform",
+          "when": "other companies offer payments under their own brand, which makes the system multi-tenant",
+          "impact": "Tenancy on every record, a partner API with keys and quotas, and a full control plane.",
+          "changes": [
+            "summary:gateway",
+            "summary:console",
+            "summary:policy",
+            "summary:ledger",
+            "summary:identity"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:gateway"
+      ]
+    },
+    {
+      "id": "T3",
+      "category": "T",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 3,
+      "q": "How large is the team, what must launch by what date, and what is the stance on building or buying the ledger, identity checks and fraud?",
+      "decides": "One deployable or several services, and which parts are vendor-backed.",
+      "default": "small_buy",
+      "assume": "A team of eight, launching in nine months, buying identity checks and fraud.",
+      "options": [
+        {
+          "id": "small_buy",
+          "label": "Small team, buy where possible",
+          "impact": "One deployable, with vendor-backed identity checks and fraud scoring.",
+          "changes": [
+            "summary:identity",
+            "summary:risk",
+            "summary:ledger"
+          ]
+        },
+        {
+          "id": "large_build",
+          "label": "Larger team, build the core",
+          "impact": "Several services, our own ledger and our own risk engine.",
+          "changes": [
+            "summary:ledger",
+            "summary:risk",
+            "summary:pay"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:ledger",
+        "summary:risk"
+      ]
+    },
+    {
+      "id": "T4",
+      "category": "T",
+      "tier": "assumption",
+      "depends": [
+        {
+          "question": "S3",
+          "is": [
+            "cards_instant"
+          ]
+        }
+      ],
+      "kind": "question",
+      "importance": 3,
+      "q": "What do auditors and partners require of the stack itself: card-data scope, encryption and key management, data residency?",
+      "decides": "Network segmentation, vendor tokenisation and key custody.",
+      "default": "tokenised",
+      "assume": "A vendor tokenises card data; data stays in one region.",
+      "options": [
+        {
+          "id": "tokenised",
+          "label": "A vendor tokenises card data",
+          "impact": "Card data stays out of our systems and the audit scope stays small.",
+          "changes": [
+            "summary:processor",
+            "summary:apps",
+            "summary:gateway",
+            "operations:ob-card-scope",
+            "backend:stack-keys"
+          ]
+        },
+        {
+          "id": "in_scope",
+          "label": "We handle card data ourselves",
+          "impact": "Network segmentation, key management and strict change control across the payment path.",
+          "changes": [
+            "summary:gateway",
+            "summary:pay",
+            "summary:processor",
+            "operations:ob-card-scope",
+            "operations:reg-pci",
+            "backend:stack-keys"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:processor"
+      ]
+    },
+    {
+      "id": "U1",
+      "category": "U",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 3,
+      "q": "Who reconciles our ledger against the bank's records, how often, and how are breaks worked?",
+      "decides": "A reconciliation job, a break queue and a finance console.",
+      "default": "daily",
+      "assume": "Finance operations reconcile daily, from an automated break queue.",
+      "options": [
+        {
+          "id": "daily",
+          "label": "Daily automated match with a break queue",
+          "impact": "A reconciliation job, a break queue and a finance view in the console.",
+          "changes": [
+            "summary:recon",
+            "summary:finops",
+            "summary:console",
+            "data-model:recon_runs",
+            "data-model:recon_breaks",
+            "backend:jobs",
+            "operations:slo-recon-done",
+            "operations:al-recon-break"
+          ]
+        },
+        {
+          "id": "manual",
+          "label": "Finance reconciles from exports",
+          "impact": "Exports only, so breaks are found late.",
+          "changes": [
+            "summary:finops",
+            "summary:recon",
+            "operations:slo-recon-done",
+            "operations:pb-recon-break"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:finops",
+        "summary:recon",
+        "data-model:recon_breaks"
+      ]
+    },
+    {
+      "id": "U2",
+      "category": "U",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 3,
+      "q": "What are the cut-offs and return windows on each rail, including weekends, holidays and late returns?",
+      "decides": "Hold periods and when funds are truly final.",
+      "default": "risk_based",
+      "assume": "Holds are set per user and rail by risk.",
+      "options": [
+        {
+          "id": "conservative",
+          "label": "Hold until the return window closes",
+          "impact": "Long holds and low losses.",
+          "changes": [
+            "summary:wallet",
+            "summary:scheduler",
+            "summary:limits"
+          ]
+        },
+        {
+          "id": "risk_based",
+          "label": "Release early based on risk",
+          "impact": "Hold periods per user and rail, set by risk and stored as policy.",
+          "changes": [
+            "summary:risk",
+            "summary:policy",
+            "summary:scheduler"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:rails",
+        "summary:recon",
+        "summary:processor"
+      ]
+    },
+    {
+      "id": "U3",
+      "category": "U",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 2,
+      "q": "What happens to unclaimed payments, dormant balances, and the accounts of users who close, die, or are frozen by court order?",
+      "decides": "Account states, scheduled sweeps and legal processes.",
+      "default": "sweep",
+      "assume": "Unclaimed money expires and refunds; dormant balances are handled as the law requires.",
+      "options": [
+        {
+          "id": "sweep",
+          "label": "Scheduled expiry and sweeps",
+          "impact": "Scheduled sweeps, account states and a report for dormant balances.",
+          "changes": [
+            "summary:scheduler",
+            "summary:ledger",
+            "summary:reporting"
+          ]
+        },
+        {
+          "id": "by_hand",
+          "label": "Handled case by case",
+          "impact": "Support handles each one, with the risk of missing legal deadlines.",
+          "changes": [
+            "summary:support",
+            "summary:console"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:guest",
+        "summary:scheduler"
+      ]
+    },
+    {
+      "id": "U4",
+      "category": "U",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 3,
+      "q": "What if the bank partner changes its limits, has an outage, or ends the relationship?",
+      "decides": "Whether accounts and the ledger can be moved to another partner.",
+      "default": "portable",
+      "assume": "Accounts and the ledger can move to another partner.",
+      "options": [
+        {
+          "id": "portable",
+          "label": "Keep accounts and the ledger portable",
+          "impact": "Our ledger is the record, and the rails layer can swap partners.",
+          "changes": [
+            "summary:ledger",
+            "summary:rails",
+            "summary:bank"
+          ]
+        },
+        {
+          "id": "accept",
+          "label": "Accept the dependency",
+          "impact": "A faster launch; losing the partner means a rebuild.",
+          "changes": [
+            "summary:bank"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:bank"
+      ]
+    },
+    {
+      "id": "U5",
+      "category": "U",
+      "tier": "assumption",
+      "depends": [
+        {
+          "question": "S3"
+        }
+      ],
+      "kind": "question",
+      "importance": 3,
+      "q": "Card-funded payments can be charged back months later. Who pays?",
+      "decides": "Reserves, seller holds and the dispute workflow.",
+      "default": "company",
+      "assume": "We absorb chargebacks from a reserve.",
+      "options": [
+        {
+          "id": "company",
+          "label": "We absorb it",
+          "impact": "Reserves and loss accounts in the ledger.",
+          "changes": [
+            "summary:ledger",
+            "summary:disputes"
+          ]
+        },
+        {
+          "id": "receiver",
+          "label": "The receiver or seller",
+          "impact": "Seller holds and clawback, and a dispute workflow with evidence.",
+          "changes": [
+            "summary:disputes",
+            "summary:seller",
+            "summary:wallet"
+          ]
+        },
+        {
+          "id": "no_cards",
+          "label": "No card funding",
+          "impact": "Removes chargebacks, at the cost of card convenience.",
+          "changes": [
+            "summary:rails",
+            "summary:processor"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:disputes",
+        "summary:processor"
+      ]
+    },
+    {
+      "id": "U6",
+      "category": "U",
+      "tier": "assumption",
+      "kind": "question",
+      "importance": 3,
+      "q": "Financial records must be kept for years, and privacy law lets users ask for deletion. Which wins where?",
+      "decides": "Separation of personal data from ledger records.",
+      "default": "separate",
+      "assume": "Personal data is kept apart from ledger records.",
+      "options": [
+        {
+          "id": "separate",
+          "label": "Keep personal data apart from the ledger",
+          "impact": "Personal data can be erased while ledger entries keep pseudonymous ids.",
+          "changes": [
+            "summary:ledger",
+            "summary:identity",
+            "summary:reporting"
+          ]
+        },
+        {
+          "id": "retain",
+          "label": "Retain everything for the legal period",
+          "impact": "Deletion requests are refused or deferred with a documented reason.",
+          "changes": [
+            "summary:reporting",
+            "summary:support"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:reporting"
+      ]
+    },
+    {
+      "id": "D1",
+      "category": "D",
+      "tier": "decision",
+      "depends": [
+        {
+          "question": "S2"
+        },
+        {
+          "question": "M1"
+        }
+      ],
+      "kind": "fork",
+      "importance": 5,
+      "q": "Is our ledger the record of truth for money, or is the partner's?",
+      "decides": "Whether we build and run a double-entry ledger, and how tightly we are bound to the partner's API.",
+      "concerns": [
+        "source-of-truth"
+      ],
+      "impact": {
+        "why": "Decides whether we build and run a double-entry ledger with daily reconciliation, or treat the partner's API as truth and keep a read mirror bound by its limits and latency.",
+        "order": "Follows S2 and M1, which can settle it. It opens BK3, where the ledger lives, and shapes every balance read after it.",
+        "shapes": [
+          {
+            "area": "data model",
+            "how": "Own ledger adds journals, postings and balance snapshots; a mirror holds copies keyed to partner ids."
+          },
+          {
+            "area": "consistency",
+            "how": "Own ledger checks balances in one transaction; a mirror is eventually consistent with the partner."
+          },
+          {
+            "area": "state",
+            "how": "A mirror tracks sync cursors and pending partner calls for every transfer."
+          },
+          {
+            "area": "operations",
+            "how": "Own ledger needs reconciliation and break handling; a mirror needs sync monitoring and backfill."
+          }
+        ],
+        "hedge": {
+          "fit": "partly",
+          "how": "Route every money write through one post(movement) function that stores the partner's reference beside our own posting, so either side can later be made authoritative.",
+          "cost": "Two records of the same money to reconcile from the start; movements made before a switch still need matching to partner ids."
+        }
+      },
+      "default": "own",
+      "assume": "We run our own ledger and reconcile it with the partner daily.",
+      "options": [
+        {
+          "id": "own",
+          "label": "Own ledger",
+          "when": "we hold licences, or want to be able to change partner",
+          "impact": "We build and operate the double-entry ledger and reconcile it with the partner every day.",
+          "changes": [
+            "summary:ledger",
+            "summary:recon",
+            "summary:wallet",
+            "summary:stream",
+            "data-model:ledger_transactions",
+            "data-model:ledger_entries",
+            "data-model:account_balances",
+            "backend:ledger-svc",
+            "backend:ledger-db",
+            "operations:ev-ledger-posted",
+            "operations:cp-ledger",
+            "operations:al-ledger-imbalance"
+          ]
+        },
+        {
+          "id": "partner_mirror",
+          "label": "Partner's ledger with a local mirror",
+          "when": "speed to launch matters most and the partner already provides accounts",
+          "impact": "The partner's API is the source of truth. We keep a read mirror and inherit its limits and latency.",
+          "changes": [
+            "summary:ledger",
+            "summary:bank",
+            "summary:wallet",
+            "data-model:account_balances",
+            "backend:ledger-svc",
+            "backend:jobs",
+            "operations:pb-recon-break",
+            "operations:rk-balance-drift"
+          ]
+        }
+      ],
+      "targets": [
+        "summary:ledger",
+        "backend:ledger-svc",
+        "data-model:ledger_entries"
+      ]
+    },
+    {
+      "id": "D2",
+      "category": "D",
+      "tier": "decision",
+      "kind": "fork",
+      "importance": 4,
+      "q": "Does the risk decision block the payment, or review it afterwards?",
+      "decides": "A synchronous scoring call with a latency budget in the payment path, against a case queue after the fact.",
+      "concerns": [
+        "abuse-and-fraud",
+        "response-boundary"
+      ],
+      "impact": {
+        "why": "Decides whether a risk call sits in the payment path with a latency budget and fallback, or payments complete first and an event-driven review raises cases afterwards.",
+        "order": "Independent of the money questions, but it settles M5, the vendor mode, and sets the latency budget of the send path.",
+        "shapes": [
+          {
+            "area": "execution model",
+            "how": "Sync adds a blocking call in the send path; async consumes payment events and raises cases."
+          },
+          {
+            "area": "user experience",
+            "how": "Sync can decline at send time; async can freeze money after the receiver has seen it."
+          },
+          {
+            "area": "infrastructure",
+            "how": "Async needs an event stream and a case queue; sync needs a low-latency scoring service."
+          }
+        ],
+        "hedge": {
+          "fit": "partly",
+          "how": "Route every send through one decide(payment, sender, context) call returning allow, deny or hold, and publish payment events either way. Sync or async review then switches on behind it.",
+          "cost": "A decision call and a held payment status in every send flow from launch; sync scoring still needs its own latency work."
+        }
+      },
+      "default": "sync",
+      "assume": "Risk scoring blocks the payment, with a fallback rule when it is slow.",
+      "options": [
+        {
+          "id": "sync",
+          "label": "Synchronous decision",
+          "when": "we carry the loss and money leaves instantly",
+          "impact": "Risk scoring sits in the payment path with a strict latency budget and a fallback when it fails.",
+          "changes": [
+            "summary:risk",
+            "summary:pay",
+            "summary:gateway",
+            "backend:risk-svc",
+            "backend:sc-risk-latency",
+            "data-model:risk_decisions"
+          ],
+          "settles": {
+            "M5": "buy_sync"
+          }
+        },
+        {
+          "id": "async",
+          "label": "Asynchronous review",
+          "when": "funds are held before release anyway, or the partner carries the loss",
+          "impact": "Payments complete first. Flagged ones raise cases and freezes after the fact.",
+          "changes": [
+            "summary:risk",
+            "summary:monitor",
+            "summary:disputes",
+            "summary:analyst",
+            "backend:risk-svc",
+            "data-model:cases",
+            "backend:cases-svc"
+          ],
+          "settles": {
+            "M5": "buy_async"
+          }
+        }
+      ],
+      "targets": [
+        "summary:risk",
+        "backend:risk-svc"
+      ]
+    }
+  ]
+}

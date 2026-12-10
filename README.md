@@ -22,7 +22,7 @@ a provider adapter.
 | `apply` | Agentic AI | Browser-driven job application copilot — locate matching postings, score fit, tailor the resume / cover letter / screening answers to each individual job and optimize them for the evaluator engines big companies use (Workday HiredScore, Taleo Req Rank, iCIMS, Ashby, LinkedIn, LLM screeners) via tiered keyword mapping + a deterministic coverage check + parse-fidelity verification, drive the application form with a hard human confirmation gate before every submit, and track the pipeline locally. Truth-locked: emphasis adapts per job, facts never do. |
 | `config-chunks` | Tooling | Package manager for agent-instruction guidance — named, versioned "chunks" reconciled into your `CLAUDE.md` / `AGENTS.md` bundle, with guided onboarding (`/chunks-setup`) and safe permission setup (`/permission-setup`). |
 | `ai-setup` | Tooling | Role-based agent environment setup — give it your role and stack (e.g. "React frontend engineer"), answer a few questions, and it plans, applies, and verifies the whole setup: vetted existing skills, plugins, and MCP servers found by parallel subagents; stack best-practice skills researched from current primary sources for the versions in use; global and repo-level agent instructions; permissions, hooks, and a verification loop; plus a how-to-work playbook. Claude Code is the reference host; other hosts get the portable layers. |
-| `system-design` | Learning | Turn a one-line system design exercise into a practice map instead of a finished answer — the few clarifying questions that change the architecture, the biggest hard-to-reverse forks ranked to the top with options and tipping signals, and a verdict on every element the design needs (onboarding, settings and per-customer configuration, tenancy, billing, queues, event streams, jobs, workflows, scale hot spots, security, operations, rollout). You work the design; it gives hints on request and a rubric review. |
+| `system-design` | Learning | Turn a one-line system design exercise into a short, ordered sequence of decisions you make, most impactful first, where each answer settles or rules out the questions below it. A text practice map gives at most four clarifying questions, the hard-to-reverse forks ranked first, and a verdict on every element the design needs. A six-tab workbook page (Summary, Backend, Data model, Users & stories, Operations, Agents) opens on a guided flow: one decision at a time within a budget (5 to 8 for a timed mock interview, up to 12 for a real design), everything else a stated assumption you can override, and the detail tabs built in rounds as your answers land. A stdlib helper validates and serves it on localhost, saves answers to `answers.json`, and reports what was answered, settled and ruled out and which decision is next. You make every choice; hints on request and a rubric review. |
 | `create-skill` | Tooling | Author a Claude Code or cross-host Agent Skill end-to-end — scaffold, write against a portable authoring contract, structurally validate, and design-score, in one guided lifecycle. Spec-pure by default; Claude-only features are opt-in. |
 | `bash-gate` | Tooling | **PreToolUse hook** (not a skill). A deterministic-first gate over Bash that auto-allows provably-safe commands (writes confined to your dev roots, `rm` of git-clean/ignored files, safe `chmod`) so you stop re-approving them — built for `bypassPermissions` mode. Ships safe-by-default (auto-allows nothing on install); optional LLM arbiter for the long tail. Claude-Code-specific. |
 | `all-skills` | Bundle | Meta-plugin that installs the 10 core agentic-review skills above at once (excludes the tooling plugins). |
@@ -121,6 +121,7 @@ mnox-ai/
 │   ├── install/                  # per-provider install guides (claude/codex/cursor)
 │   └── provider-agnostic.md      # portability and adapter guidance
 ├── scripts/export_skills.py      # copies/symlinks skills into host directories
+├── scripts/sync_design_blocks.py # re-vendors the design-blocks registry into system-design; run after the registry changes
 ├── .claude-plugin/
 │   └── marketplace.json          # Claude Code adapter catalog
 └── plugins/
@@ -139,7 +140,7 @@ mnox-ai/
     ├── apply/                     # skills/apply/{SKILL.md, scripts/, references/, templates/}
     ├── config-chunks/             # utility: guidance-chunk package manager (scripts/, chunks/, groups/)
     ├── ai-setup/                  # skills/ai-setup/{SKILL.md, scripts/, references/, agents/, templates/}
-    ├── system-design/             # skills/system-design/{SKILL.md, scripts/, references/, templates/}
+    ├── system-design/             # skills/system-design/{SKILL.md, scripts/, references/{tabs/}, templates/{design-map/, examples/}}
     ├── create-skill/              # skills/create-skill/{SKILL.md, scripts/, references/}
     ├── bash-gate/                 # utility: PreToolUse hook (hooks/, skills/bash-gate-add/) — not a skill
     ├── all-skills/

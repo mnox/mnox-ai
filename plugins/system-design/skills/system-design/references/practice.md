@@ -41,10 +41,24 @@ attempt.
 Calculation happens inside whichever step needs its result. The fork step is
 this skill's addition to the usual interview sequence.
 
+**Timed mock, in the workbook.** The same 45 minutes, run in the page. The
+workbook has a budget of 5 to 8 decisions and the Summary plus at most one or
+two tabs. The guided flow asks one decision at a time, most impactful first;
+requirement decisions are asked of the interviewer in chat and recorded in the
+page, design forks are chosen and justified in the free text. Spend about 10
+minutes on the decisions, then design and deep-dive against what they settled.
+When the time box ends, stop asking: summarise the decisions made, the
+assumptions standing and the decisions never reached, and offer the review.
+
 **Untimed study.** Work the map top to bottom in a document. Write a short
 decision record for each fork: context, decision, consequences. Fill every
 `core` and `likely` element. This is the format for the product-around-the-
-product areas that a 45-minute session never reaches.
+product areas that a 45-minute session never reaches. The workbook is this
+format made interactive: a kata takes 8 to 10 decisions, a real design
+exploration up to 12, and each round of answers settles or rules out what is
+below it and builds the tabs it made concrete (see `references/iterate.md`).
+The assumptions ledger holds everything else; the learner reads it once and
+overrides what they disagree with.
 
 **Kata, with others.** Small teams get the same one-line prompt. One person
 plays the customer and keeps time. Any technology is allowed if it can be
@@ -115,6 +129,9 @@ Common ways to lose marks, worth checking in every review:
 - Product names in place of reasons.
 - Availability targets with no stated cost of downtime.
 - No mention of how the design fails.
+- Two choices on the two sides of a registry tension with no sign either was
+  noticed (`scripts/concerns.py --tension <id>` names the tension and what
+  softens it).
 
 ## Review format
 

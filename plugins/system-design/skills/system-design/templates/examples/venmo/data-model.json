@@ -1,0 +1,4712 @@
+{
+  "dialect": "PostgreSQL 18",
+  "columns": 6,
+  "view": "keys",
+  "groups": [
+    {
+      "id": "g-identity",
+      "label": "Identity and access",
+      "what": "Who a user is, how they sign in, and what has been verified."
+    },
+    {
+      "id": "g-social",
+      "label": "Social graph",
+      "what": "Friends, blocks and contact matching."
+    },
+    {
+      "id": "g-feed",
+      "label": "Feed",
+      "what": "Stories, fan-out and interactions."
+    },
+    {
+      "id": "g-payments",
+      "label": "Payments and requests",
+      "what": "The intent to move money and its lifecycle."
+    },
+    {
+      "id": "g-funding",
+      "label": "Funding and rails",
+      "what": "Linked instruments and movements over outside rails."
+    },
+    {
+      "id": "g-ledger",
+      "label": "Ledger",
+      "what": "Double-entry record of where every cent is."
+    },
+    {
+      "id": "g-risk",
+      "label": "Risk and cases",
+      "what": "Decisions, investigations and freezes."
+    },
+    {
+      "id": "g-policy",
+      "label": "Policy",
+      "what": "Rules as versioned data."
+    },
+    {
+      "id": "g-backoffice",
+      "label": "Back office",
+      "what": "Staff and the audit trail."
+    },
+    {
+      "id": "g-platform",
+      "label": "Platform",
+      "what": "Plumbing every service relies on."
+    },
+    {
+      "id": "g-engage",
+      "label": "Engagement and growth",
+      "what": "Notifications, settings, rewards."
+    },
+    {
+      "id": "g-recon",
+      "label": "Reconciliation",
+      "what": "Our books against the partner's."
+    }
+  ],
+  "types": [
+    {
+      "id": "type-id",
+      "name": "id",
+      "base": "uuid",
+      "default": "uuidv7()",
+      "question": "DM1",
+      "by": {
+        "uuidv7": {
+          "sql": "uuid",
+          "default": "uuidv7()"
+        },
+        "bigint": {
+          "sql": "bigint",
+          "default": "generated always as identity"
+        }
+      },
+      "what": "Every primary key and the foreign keys that point at it."
+    },
+    {
+      "id": "type-amount",
+      "name": "amount",
+      "base": "bigint",
+      "question": "DM2",
+      "by": {
+        "minor": "bigint",
+        "decimal": "numeric(19,4)"
+      },
+      "what": "Every money amount. Always stored beside a currency column."
+    }
+  ],
+  "conventions": [
+    {
+      "id": "conv-keys",
+      "label": "Keys",
+      "rule": "Every table has a surrogate key typed @id. Join tables use a composite primary key of their foreign keys instead.",
+      "question": "DM1"
+    },
+    {
+      "id": "conv-money",
+      "label": "Money",
+      "rule": "Amounts are @amount with a char(3) ISO currency beside them. Never floating point.",
+      "question": "DM2"
+    },
+    {
+      "id": "conv-null",
+      "label": "Nullability",
+      "rule": "Columns are NOT NULL unless marked. Null means not known yet, never false or zero."
+    },
+    {
+      "id": "conv-time",
+      "label": "Time",
+      "rule": "Instants are timestamptz in UTC. Business dates, such as a settlement date, are date. created_at on every table, updated_at on mutable ones."
+    },
+    {
+      "id": "conv-enums",
+      "label": "Status values",
+      "rule": "Status and kind columns are text with a CHECK listing the allowed values.",
+      "question": "DM5"
+    },
+    {
+      "id": "conv-append",
+      "label": "Append-only",
+      "rule": "Ledger tables, payment_transitions, rail_events, case_events and audit_log are insert-only: the application role has no UPDATE or DELETE on them."
+    },
+    {
+      "id": "conv-fk",
+      "label": "Foreign keys",
+      "rule": "Declared and indexed. ON DELETE RESTRICT unless marked, because rows that money touches are never deleted."
+    },
+    {
+      "id": "conv-pii",
+      "label": "Personal data",
+      "rule": "Personal data lives in user_pii, plus hashes in contacts and pending_claims. Everything else refers to people by users.id, so erasure touches one table.",
+      "question": "U6"
+    },
+    {
+      "id": "conv-tenancy",
+      "label": "Tenancy",
+      "rule": "One tenant. If this becomes a partner platform, every table gains tenant_id as the leading column of its key and its indexes, with row-level security.",
+      "question": "K5"
+    }
+  ],
+  "tables": [
+    {
+      "id": "users",
+      "group": "g-identity",
+      "col": 1,
+      "row": 1,
+      "what": "One row per person with an account. Holds the public handle and account state only; everything that identifies a person lives in user_pii, so ledger and payment rows point at a pseudonymous id.",
+      "rows": "About 1 million at launch, 20 million in three years (B1).",
+      "indexes": [
+        {
+          "name": "users_status_idx",
+          "columns": [
+            "status"
+          ],
+          "where": "status <> 'active'",
+          "why": "Risk and support queues list restricted and frozen accounts."
+        },
+        {
+          "name": "users_referred_by_idx",
+          "columns": [
+            "referred_by_user_id"
+          ],
+          "where": "referred_by_user_id is not null",
+          "why": "Referral reporting."
+        }
+      ],
+      "invariants": [
+        "A user row is never deleted. Closing an account sets status and closed_at and scrubs user_pii (U6)."
+      ],
+      "see": [
+        "summary:identity",
+        "summary:sender",
+        "summary:receiver"
+      ],
+      "columns": [
+        {
+          "id": "users.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "users.public_id",
+          "name": "public_id",
+          "type": "text",
+          "unique": true,
+          "key": true,
+          "requires": {
+            "question": "DM1",
+            "options": [
+              "bigint"
+            ]
+          },
+          "note": "Opaque id for URLs and the API, needed only when primary keys are sequential."
+        },
+        {
+          "id": "users.handle",
+          "name": "handle",
+          "type": "citext",
+          "unique": true,
+          "key": true,
+          "check": "handle ~ '^[a-z0-9_-]{3,30}$'",
+          "note": "The @handle people search for and pay. citext keeps uniqueness case-insensitive.",
+          "alternatives": [
+            {
+              "label": "text, with a unique index on lower(handle)",
+              "impact": "No extension needed, but every lookup must remember lower() to use the index."
+            }
+          ]
+        },
+        {
+          "id": "users.display_name",
+          "name": "display_name",
+          "type": "text",
+          "check": "length(display_name) between 1 and 80",
+          "note": "Shown in the feed and on payment screens. Not the legal name, which is in user_pii."
+        },
+        {
+          "id": "users.status",
+          "name": "status",
+          "type": "text",
+          "key": true,
+          "check": "status in ('pending', 'active', 'restricted', 'frozen', 'closed')",
+          "default": "'pending'",
+          "note": "Restricted and frozen are set by risk and compliance through account_restrictions.",
+          "shapedBy": [
+            "DM5"
+          ]
+        },
+        {
+          "id": "users.verification_tier",
+          "name": "verification_tier",
+          "type": "smallint",
+          "default": "0",
+          "check": "verification_tier between 0 and 3",
+          "shapedBy": [
+            "M3"
+          ],
+          "note": "0 unverified, 1 phone confirmed, 2 identity checked, 3 enhanced due diligence. Limits are keyed on it."
+        },
+        {
+          "id": "users.referred_by_user_id",
+          "name": "referred_by_user_id",
+          "type": "@id",
+          "null": true,
+          "ref": "users.id",
+          "side": "left",
+          "note": "Who invited this person. Attribution for the growth loop even when no reward is paid."
+        },
+        {
+          "id": "users.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        },
+        {
+          "id": "users.updated_at",
+          "name": "updated_at",
+          "type": "timestamptz",
+          "default": "now()",
+          "note": "Set by the application on every update."
+        },
+        {
+          "id": "users.closed_at",
+          "name": "closed_at",
+          "type": "timestamptz",
+          "null": true,
+          "shapedBy": [],
+          "note": "Set when the account closes. The row is never deleted: ledger and payments reference it."
+        }
+      ]
+    },
+    {
+      "id": "user_pii",
+      "group": "g-identity",
+      "col": 2,
+      "row": 1,
+      "what": "Everything that identifies a person: legal name, contact points, date of birth and address. The one table an erasure request has to touch.",
+      "checks": [
+        {
+          "name": "user_pii_contact_chk",
+          "expr": "email is not null or phone is not null",
+          "why": "Every account can be reached for security notices."
+        }
+      ],
+      "retention": "Deleted on erasure or after closure plus the legal hold period (U6).",
+      "see": [
+        "summary:identity",
+        "summary:reporting"
+      ],
+      "columns": [
+        {
+          "id": "user_pii.user_id",
+          "name": "user_id",
+          "type": "@id",
+          "pk": true,
+          "ref": "users.id",
+          "note": "Same key as users: one row per user, absent once erased."
+        },
+        {
+          "id": "user_pii.legal_name",
+          "name": "legal_name",
+          "type": "text",
+          "null": true,
+          "pii": true,
+          "variants": {
+            "question": "DM10",
+            "by": {
+              "app": {
+                "type": "bytea"
+              }
+            }
+          },
+          "note": "Collected at identity verification, so null before it."
+        },
+        {
+          "id": "user_pii.email",
+          "name": "email",
+          "type": "citext",
+          "null": true,
+          "pii": true,
+          "variants": {
+            "question": "DM10",
+            "by": {
+              "app": {
+                "type": "bytea",
+                "note": "Ciphertext. Looked up through email_hash."
+              }
+            }
+          },
+          "note": "Normalised address."
+        },
+        {
+          "id": "user_pii.email_hash",
+          "name": "email_hash",
+          "type": "bytea",
+          "null": true,
+          "unique": true,
+          "requires": {
+            "question": "DM10",
+            "options": [
+              "app"
+            ]
+          },
+          "note": "Keyed hash (HMAC-SHA-256) of the normalised address. Supports exact-match sign-in and duplicate checks only."
+        },
+        {
+          "id": "user_pii.phone",
+          "name": "phone",
+          "type": "text",
+          "null": true,
+          "pii": true,
+          "check": "phone ~ '^\\+[1-9][0-9]{6,14}$'",
+          "variants": {
+            "question": "DM10",
+            "by": {
+              "app": {
+                "type": "bytea",
+                "check": null,
+                "note": "Ciphertext of the E.164 number. Looked up through phone_hash."
+              }
+            }
+          },
+          "note": "E.164 format."
+        },
+        {
+          "id": "user_pii.phone_hash",
+          "name": "phone_hash",
+          "type": "bytea",
+          "null": true,
+          "unique": true,
+          "requires": {
+            "question": "DM10",
+            "options": [
+              "app"
+            ]
+          },
+          "note": "Keyed hash of the E.164 number, also used to match uploaded contacts."
+        },
+        {
+          "id": "user_pii.date_of_birth",
+          "name": "date_of_birth",
+          "type": "date",
+          "null": true,
+          "pii": true,
+          "variants": {
+            "question": "DM10",
+            "by": {
+              "app": {
+                "type": "bytea"
+              }
+            }
+          }
+        },
+        {
+          "id": "user_pii.address",
+          "name": "address",
+          "type": "jsonb",
+          "null": true,
+          "pii": true,
+          "variants": {
+            "question": "DM10",
+            "by": {
+              "app": {
+                "type": "bytea"
+              }
+            }
+          },
+          "note": "Structured postal address from verification."
+        },
+        {
+          "id": "user_pii.data_key_id",
+          "name": "data_key_id",
+          "type": "uuid",
+          "requires": {
+            "question": "DM10",
+            "options": [
+              "app"
+            ]
+          },
+          "shapedBy": [],
+          "note": "Which data key encrypts this row. A key per user makes crypto-shredding possible."
+        },
+        {
+          "id": "user_pii.updated_at",
+          "name": "updated_at",
+          "type": "timestamptz",
+          "default": "now()",
+          "note": "Set by the application on every update."
+        }
+      ]
+    },
+    {
+      "id": "kyc_verifications",
+      "group": "g-identity",
+      "col": 1,
+      "row": 2,
+      "what": "Every identity check sent to the verification vendor: the level asked for, the result, and when it expires.",
+      "shapedBy": [
+        "M3"
+      ],
+      "indexes": [
+        {
+          "name": "kyc_vendor_ref_key",
+          "columns": [
+            "vendor",
+            "vendor_reference"
+          ],
+          "unique": true,
+          "why": "Webhook redelivery finds the same row."
+        },
+        {
+          "name": "kyc_user_idx",
+          "columns": [
+            "user_id",
+            "created_at desc"
+          ],
+          "why": "Latest check per user."
+        }
+      ],
+      "invariants": [
+        "users.verification_tier only rises when an approved, unexpired row at that level exists."
+      ],
+      "see": [
+        "summary:identity",
+        "summary:kyc"
+      ],
+      "columns": [
+        {
+          "id": "kyc_verifications.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "kyc_verifications.user_id",
+          "name": "user_id",
+          "type": "@id",
+          "ref": "users.id",
+          "side": "left"
+        },
+        {
+          "id": "kyc_verifications.vendor",
+          "name": "vendor",
+          "type": "text",
+          "note": "Vendor code. More than one may be used over time."
+        },
+        {
+          "id": "kyc_verifications.vendor_reference",
+          "name": "vendor_reference",
+          "type": "text",
+          "note": "The vendor's id for the check; webhooks are matched on it."
+        },
+        {
+          "id": "kyc_verifications.level",
+          "name": "level",
+          "type": "smallint",
+          "key": true,
+          "check": "level between 1 and 3",
+          "note": "The verification tier this check would grant."
+        },
+        {
+          "id": "kyc_verifications.status",
+          "name": "status",
+          "type": "text",
+          "key": true,
+          "check": "status in ('pending', 'approved', 'rejected', 'needs_review', 'expired')",
+          "default": "'pending'",
+          "shapedBy": [
+            "DM5"
+          ]
+        },
+        {
+          "id": "kyc_verifications.reason_codes",
+          "name": "reason_codes",
+          "type": "text[]",
+          "null": true,
+          "note": "Vendor reason codes on rejection or review."
+        },
+        {
+          "id": "kyc_verifications.evidence_uri",
+          "name": "evidence_uri",
+          "type": "text",
+          "null": true,
+          "pii": true,
+          "note": "Pointer into the document store. Document images never enter the database."
+        },
+        {
+          "id": "kyc_verifications.decided_at",
+          "name": "decided_at",
+          "type": "timestamptz",
+          "null": true
+        },
+        {
+          "id": "kyc_verifications.expires_at",
+          "name": "expires_at",
+          "type": "timestamptz",
+          "null": true,
+          "note": "Some checks must be repeated after a period."
+        },
+        {
+          "id": "kyc_verifications.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ]
+    },
+    {
+      "id": "business_profiles",
+      "group": "g-identity",
+      "col": 1,
+      "row": 3,
+      "what": "A seller profile on top of a user: legal entity, category and fee plan.",
+      "requires": {
+        "question": "S1",
+        "options": [
+          "business"
+        ]
+      },
+      "shapedBy": [
+        "P3"
+      ],
+      "see": [
+        "summary:seller"
+      ],
+      "columns": [
+        {
+          "id": "business_profiles.user_id",
+          "name": "user_id",
+          "type": "@id",
+          "pk": true,
+          "ref": "users.id",
+          "side": "left"
+        },
+        {
+          "id": "business_profiles.legal_entity_name",
+          "name": "legal_entity_name",
+          "type": "text"
+        },
+        {
+          "id": "business_profiles.tax_id_last4",
+          "name": "tax_id_last4",
+          "type": "char(4)",
+          "note": "Display only. The full tax id stays with the verification vendor."
+        },
+        {
+          "id": "business_profiles.category_code",
+          "name": "category_code",
+          "type": "char(4)",
+          "note": "Merchant category, which sets fees and risk rules."
+        },
+        {
+          "id": "business_profiles.fee_plan",
+          "name": "fee_plan",
+          "type": "text",
+          "key": true,
+          "shapedBy": [
+            "G3"
+          ]
+        },
+        {
+          "id": "business_profiles.status",
+          "name": "status",
+          "type": "text",
+          "key": true,
+          "check": "status in ('pending', 'active', 'suspended')",
+          "default": "'pending'",
+          "shapedBy": [
+            "DM5"
+          ]
+        },
+        {
+          "id": "business_profiles.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ]
+    },
+    {
+      "id": "devices",
+      "group": "g-identity",
+      "col": 2,
+      "row": 2,
+      "what": "Phones and browsers a user has signed in from. Device binding drives step-up checks and feeds risk signals.",
+      "indexes": [
+        {
+          "name": "devices_user_fp_key",
+          "columns": [
+            "user_id",
+            "fingerprint_hash"
+          ],
+          "unique": true,
+          "why": "One row per physical device per user."
+        }
+      ],
+      "see": [
+        "summary:identity",
+        "summary:risk"
+      ],
+      "columns": [
+        {
+          "id": "devices.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "devices.user_id",
+          "name": "user_id",
+          "type": "@id",
+          "ref": "users.id"
+        },
+        {
+          "id": "devices.platform",
+          "name": "platform",
+          "type": "text",
+          "key": true,
+          "check": "platform in ('ios', 'android', 'web')"
+        },
+        {
+          "id": "devices.fingerprint_hash",
+          "name": "fingerprint_hash",
+          "type": "bytea",
+          "note": "Hash of the device's attestation key, not raw hardware ids."
+        },
+        {
+          "id": "devices.push_token",
+          "name": "push_token",
+          "type": "text",
+          "null": true,
+          "note": "Rotates; updated in place."
+        },
+        {
+          "id": "devices.trusted_at",
+          "name": "trusted_at",
+          "type": "timestamptz",
+          "null": true,
+          "note": "Set after a step-up check on this device."
+        },
+        {
+          "id": "devices.last_seen_at",
+          "name": "last_seen_at",
+          "type": "timestamptz",
+          "default": "now()"
+        },
+        {
+          "id": "devices.revoked_at",
+          "name": "revoked_at",
+          "type": "timestamptz",
+          "null": true
+        },
+        {
+          "id": "devices.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ]
+    },
+    {
+      "id": "sessions",
+      "group": "g-identity",
+      "col": 2,
+      "row": 3,
+      "what": "Refresh-token sessions, one per signed-in device. Access tokens are short-lived and never stored.",
+      "indexes": [
+        {
+          "name": "sessions_user_active_idx",
+          "columns": [
+            "user_id"
+          ],
+          "where": "revoked_at is null",
+          "why": "Sign out everywhere."
+        }
+      ],
+      "alternatives": [
+        {
+          "label": "A session store in an in-memory cache",
+          "impact": "Faster reads and natural expiry, but revocation and rotation history are lost on a flush."
+        }
+      ],
+      "retention": "Pruned 30 days after expiry.",
+      "see": [
+        "summary:gateway"
+      ],
+      "columns": [
+        {
+          "id": "sessions.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "sessions.device_id",
+          "name": "device_id",
+          "type": "@id",
+          "ref": "devices.id"
+        },
+        {
+          "id": "sessions.user_id",
+          "name": "user_id",
+          "type": "@id",
+          "ref": "users.id",
+          "line": false,
+          "note": "Copied from the device so 'sign out everywhere' is one update."
+        },
+        {
+          "id": "sessions.refresh_token_hash",
+          "name": "refresh_token_hash",
+          "type": "bytea",
+          "unique": true
+        },
+        {
+          "id": "sessions.family_id",
+          "name": "family_id",
+          "type": "uuid",
+          "note": "Rotation family. Reusing a rotated token revokes the whole family."
+        },
+        {
+          "id": "sessions.expires_at",
+          "name": "expires_at",
+          "type": "timestamptz"
+        },
+        {
+          "id": "sessions.revoked_at",
+          "name": "revoked_at",
+          "type": "timestamptz",
+          "null": true
+        },
+        {
+          "id": "sessions.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ]
+    },
+    {
+      "id": "friendships",
+      "group": "g-social",
+      "col": 3,
+      "row": 1,
+      "what": "Connections between two users, stored once per pair. Drives friends-only visibility and payment suggestions.",
+      "checks": [
+        {
+          "name": "friendships_order_chk",
+          "expr": "user_low_id < user_high_id",
+          "why": "Each pair is stored once."
+        }
+      ],
+      "indexes": [
+        {
+          "name": "friendships_high_idx",
+          "columns": [
+            "user_high_id"
+          ],
+          "why": "The primary key serves lookups from the low side; this serves the other."
+        }
+      ],
+      "alternatives": [
+        {
+          "label": "Two rows per friendship, one per direction",
+          "impact": "Each user's friends are one index range, but writes double and the two rows can disagree."
+        }
+      ],
+      "shapedBy": [
+        "C6"
+      ],
+      "see": [
+        "summary:feed",
+        "summary:growth"
+      ],
+      "columns": [
+        {
+          "id": "friendships.user_low_id",
+          "name": "user_low_id",
+          "type": "@id",
+          "pk": true,
+          "ref": "users.id",
+          "line": false,
+          "note": "The smaller of the two user ids."
+        },
+        {
+          "id": "friendships.user_high_id",
+          "name": "user_high_id",
+          "type": "@id",
+          "pk": true,
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "friendships.requested_by_id",
+          "name": "requested_by_id",
+          "type": "@id",
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "friendships.status",
+          "name": "status",
+          "type": "text",
+          "key": true,
+          "check": "status in ('pending', 'accepted')",
+          "default": "'pending'",
+          "shapedBy": [
+            "DM5"
+          ]
+        },
+        {
+          "id": "friendships.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        },
+        {
+          "id": "friendships.accepted_at",
+          "name": "accepted_at",
+          "type": "timestamptz",
+          "null": true
+        }
+      ]
+    },
+    {
+      "id": "blocks",
+      "group": "g-social",
+      "col": 4,
+      "row": 1,
+      "what": "One user blocking another. Directional, and checked on every payment, request and feed read.",
+      "checks": [
+        {
+          "name": "blocks_self_chk",
+          "expr": "blocker_id <> blocked_id",
+          "why": "Nobody blocks themselves."
+        }
+      ],
+      "indexes": [
+        {
+          "name": "blocks_blocked_idx",
+          "columns": [
+            "blocked_id"
+          ],
+          "why": "Is anyone blocking this receiver?"
+        }
+      ],
+      "see": [
+        "summary:support"
+      ],
+      "columns": [
+        {
+          "id": "blocks.blocker_id",
+          "name": "blocker_id",
+          "type": "@id",
+          "pk": true,
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "blocks.blocked_id",
+          "name": "blocked_id",
+          "type": "@id",
+          "pk": true,
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "blocks.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ]
+    },
+    {
+      "id": "contacts",
+      "group": "g-social",
+      "col": 5,
+      "row": 1,
+      "what": "Hashed phone numbers and emails from uploaded address books, for 'people you may know' and to tell a new user who already pays them. Only hashes are kept.",
+      "indexes": [
+        {
+          "name": "contacts_hash_idx",
+          "columns": [
+            "contact_hash"
+          ],
+          "why": "When someone joins, find who already has their number."
+        }
+      ],
+      "shapedBy": [
+        "G1"
+      ],
+      "retention": "Deleted when the owner withdraws contact access.",
+      "see": [
+        "summary:growth"
+      ],
+      "columns": [
+        {
+          "id": "contacts.owner_id",
+          "name": "owner_id",
+          "type": "@id",
+          "pk": true,
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "contacts.contact_hash",
+          "name": "contact_hash",
+          "type": "bytea",
+          "pk": true,
+          "note": "Keyed hash of a normalised phone or email; same key as user_pii hashes."
+        },
+        {
+          "id": "contacts.matched_user_id",
+          "name": "matched_user_id",
+          "type": "@id",
+          "null": true,
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "contacts.uploaded_at",
+          "name": "uploaded_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ]
+    },
+    {
+      "id": "feed_stories",
+      "group": "g-feed",
+      "col": 6,
+      "row": 1,
+      "what": "One story per payment that may appear in a feed, with its visibility frozen when the payment completes.",
+      "requires": {
+        "question": "S4",
+        "options": [
+          "private",
+          "public"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "feed_stories_actor_idx",
+          "columns": [
+            "actor_id",
+            "created_at desc"
+          ],
+          "why": "A profile's activity."
+        },
+        {
+          "name": "feed_stories_public_idx",
+          "columns": [
+            "created_at desc"
+          ],
+          "where": "visibility = 'public' and hidden_at is null",
+          "why": "The public feed."
+        }
+      ],
+      "see": [
+        "summary:feed"
+      ],
+      "columns": [
+        {
+          "id": "feed_stories.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "feed_stories.payment_id",
+          "name": "payment_id",
+          "type": "@id",
+          "unique": true,
+          "ref": "payments.id"
+        },
+        {
+          "id": "feed_stories.actor_id",
+          "name": "actor_id",
+          "type": "@id",
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "feed_stories.target_id",
+          "name": "target_id",
+          "type": "@id",
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "feed_stories.visibility",
+          "name": "visibility",
+          "type": "text",
+          "key": true,
+          "check": "visibility in ('public', 'friends', 'private')",
+          "shapedBy": [
+            "C6"
+          ],
+          "note": "Copied from the sender's setting at posting time. Changing the setting later does not rewrite old stories."
+        },
+        {
+          "id": "feed_stories.caption",
+          "name": "caption",
+          "type": "text",
+          "note": "The payment memo, after moderation."
+        },
+        {
+          "id": "feed_stories.like_count",
+          "name": "like_count",
+          "type": "integer",
+          "default": "0",
+          "note": "Counter cache; recomputable from reactions."
+        },
+        {
+          "id": "feed_stories.comment_count",
+          "name": "comment_count",
+          "type": "integer",
+          "default": "0"
+        },
+        {
+          "id": "feed_stories.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        },
+        {
+          "id": "feed_stories.hidden_at",
+          "name": "hidden_at",
+          "type": "timestamptz",
+          "null": true,
+          "note": "Set by moderation or when either party hides it."
+        }
+      ]
+    },
+    {
+      "id": "feed_items",
+      "group": "g-feed",
+      "col": 6,
+      "row": 2,
+      "what": "Fan-out inbox: one row per viewer per story, written by a consumer of the event stream after the payment completes.",
+      "requires": [
+        {
+          "question": "S4",
+          "options": [
+            "private",
+            "public"
+          ]
+        },
+        {
+          "question": "BK11",
+          "options": [
+            "on_write",
+            "hybrid"
+          ]
+        }
+      ],
+      "fork": "BK11",
+      "variants": {
+        "question": "DM6",
+        "by": {
+          "time": {
+            "partition": "Monthly range on created_at; partitions older than 90 days are dropped."
+          },
+          "account": {
+            "partition": "Hash on viewer_id, 32 partitions; old rows are trimmed by a job."
+          }
+        }
+      },
+      "retention": "90 days; older pages are assembled on read.",
+      "rows": "About 50 rows per payment for a typical friend count.",
+      "see": [
+        "summary:feed",
+        "summary:stream"
+      ],
+      "columns": [
+        {
+          "id": "feed_items.viewer_id",
+          "name": "viewer_id",
+          "type": "@id",
+          "pk": true,
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "feed_items.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "pk": true,
+          "note": "Copied from the story so the key orders a viewer's feed."
+        },
+        {
+          "id": "feed_items.story_id",
+          "name": "story_id",
+          "type": "@id",
+          "pk": true,
+          "ref": "feed_stories.id",
+          "onDelete": "cascade"
+        }
+      ]
+    },
+    {
+      "id": "comments",
+      "group": "g-feed",
+      "col": 6,
+      "row": 3,
+      "what": "Comments on a story.",
+      "requires": {
+        "question": "S4",
+        "options": [
+          "private",
+          "public"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "comments_story_idx",
+          "columns": [
+            "story_id",
+            "created_at"
+          ],
+          "why": "A story's thread in order."
+        }
+      ],
+      "columns": [
+        {
+          "id": "comments.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "comments.story_id",
+          "name": "story_id",
+          "type": "@id",
+          "ref": "feed_stories.id",
+          "onDelete": "cascade"
+        },
+        {
+          "id": "comments.author_id",
+          "name": "author_id",
+          "type": "@id",
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "comments.body",
+          "name": "body",
+          "type": "text",
+          "check": "length(body) between 1 and 500"
+        },
+        {
+          "id": "comments.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        },
+        {
+          "id": "comments.deleted_at",
+          "name": "deleted_at",
+          "type": "timestamptz",
+          "null": true,
+          "shapedBy": [],
+          "note": "Soft delete keeps the thread readable."
+        }
+      ]
+    },
+    {
+      "id": "reactions",
+      "group": "g-feed",
+      "col": 6,
+      "row": 4,
+      "what": "Likes on a story, one per user.",
+      "requires": {
+        "question": "S4",
+        "options": [
+          "private",
+          "public"
+        ]
+      },
+      "columns": [
+        {
+          "id": "reactions.story_id",
+          "name": "story_id",
+          "type": "@id",
+          "pk": true,
+          "ref": "feed_stories.id",
+          "onDelete": "cascade"
+        },
+        {
+          "id": "reactions.user_id",
+          "name": "user_id",
+          "type": "@id",
+          "pk": true,
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "reactions.kind",
+          "name": "kind",
+          "type": "text",
+          "default": "'like'",
+          "check": "kind in ('like')",
+          "note": "Room for more reactions without a new table."
+        },
+        {
+          "id": "reactions.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ]
+    },
+    {
+      "id": "payments",
+      "group": "g-payments",
+      "col": 3,
+      "row": 2,
+      "what": "One row per payment between two users: who, how much, funded how, and where it is in its lifecycle. The ledger records the money; this records the intent and its state.",
+      "fork": "DM7",
+      "variants": {
+        "question": "DM6",
+        "by": {
+          "time": {
+            "partition": "Monthly range on created_at. The primary key becomes (id, created_at), and unique keys must include created_at."
+          },
+          "account": {
+            "partition": "Hash on sender_id. Receiver history needs its own index-organised copy or a scan of every partition."
+          }
+        }
+      },
+      "rows": "About 1 million a day at launch, 1.1 billion after three years (B1).",
+      "retention": "The record-keeping period (M6), then archived.",
+      "indexes": [
+        {
+          "name": "payments_sender_idx",
+          "columns": [
+            "sender_id",
+            "created_at desc"
+          ],
+          "why": "The sender's history."
+        },
+        {
+          "name": "payments_receiver_idx",
+          "columns": [
+            "receiver_id",
+            "created_at desc"
+          ],
+          "where": "receiver_id is not null",
+          "why": "The receiver's history."
+        },
+        {
+          "name": "payments_client_ref_key",
+          "columns": [
+            "sender_id",
+            "client_reference"
+          ],
+          "unique": true,
+          "why": "A retried send can never create a second payment (C3)."
+        },
+        {
+          "name": "payments_open_idx",
+          "columns": [
+            "status",
+            "created_at"
+          ],
+          "where": "status not in ('completed', 'cancelled', 'failed', 'reversed')",
+          "why": "Sweeps and the stuck-payment monitor scan only open payments."
+        }
+      ],
+      "checks": [
+        {
+          "name": "payments_parties_chk",
+          "expr": "sender_id <> receiver_id",
+          "why": "Nobody pays themselves."
+        },
+        {
+          "name": "payments_completed_chk",
+          "expr": "status not in ('completed', 'reversed') or completed_at is not null",
+          "why": "A finished payment says when it finished."
+        }
+      ],
+      "invariants": [
+        "A completed payment has exactly one ledger transaction, and its entries sum to zero.",
+        "Status moves only along the allowed transitions, enforced by the payments service with a version check."
+      ],
+      "see": [
+        "summary:pay",
+        "summary:sender",
+        "summary:receiver"
+      ],
+      "columns": [
+        {
+          "id": "payments.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "payments.public_id",
+          "name": "public_id",
+          "type": "text",
+          "unique": true,
+          "requires": {
+            "question": "DM1",
+            "options": [
+              "bigint"
+            ]
+          }
+        },
+        {
+          "id": "payments.sender_id",
+          "name": "sender_id",
+          "type": "@id",
+          "key": true,
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "payments.receiver_id",
+          "name": "receiver_id",
+          "type": "@id",
+          "null": true,
+          "key": true,
+          "ref": "users.id",
+          "line": false,
+          "variants": {
+            "question": "P2",
+            "by": {
+              "accounts_only": {
+                "null": false,
+                "note": "Every payment goes to an existing account."
+              }
+            }
+          },
+          "note": "Null while the money waits for someone without an account (pending_claims)."
+        },
+        {
+          "id": "payments.amount",
+          "name": "amount",
+          "type": "@amount",
+          "key": true,
+          "check": "amount > 0"
+        },
+        {
+          "id": "payments.currency",
+          "name": "currency",
+          "type": "char(3)",
+          "default": "'USD'",
+          "check": "currency ~ '^[A-Z]{3}$'",
+          "shapedBy": [
+            "M2"
+          ]
+        },
+        {
+          "id": "payments.fee_amount",
+          "name": "fee_amount",
+          "type": "@amount",
+          "default": "0",
+          "check": "fee_amount >= 0",
+          "shapedBy": [
+            "G3"
+          ],
+          "note": "Charged to the sender; zero for bank- and balance-funded sends."
+        },
+        {
+          "id": "payments.funding_source_id",
+          "name": "funding_source_id",
+          "type": "@id",
+          "null": true,
+          "ref": "funding_sources.id",
+          "note": "Null when paid from balance."
+        },
+        {
+          "id": "payments.status",
+          "name": "status",
+          "type": "text",
+          "key": true,
+          "check": "status in ('created', 'risk_review', 'pending_funds', 'pending_claim', 'completed', 'cancelled', 'failed', 'reversed')",
+          "default": "'created'",
+          "note": "Current state. Every change appends a payment_transitions row in the same transaction.",
+          "shapedBy": [
+            "DM5",
+            "DM7",
+            "C1"
+          ]
+        },
+        {
+          "id": "payments.memo",
+          "name": "memo",
+          "type": "text",
+          "check": "length(memo) <= 280"
+        },
+        {
+          "id": "payments.client_reference",
+          "name": "client_reference",
+          "type": "text",
+          "requires": {
+            "question": "DM8",
+            "options": [
+              "both",
+              "resource_only"
+            ]
+          },
+          "note": "The client's idempotency key, unique per sender (C3)."
+        },
+        {
+          "id": "payments.request_id",
+          "name": "request_id",
+          "type": "@id",
+          "null": true,
+          "ref": "payment_requests.id",
+          "side": "left",
+          "requires": {
+            "question": "S5",
+            "options": [
+              "requests",
+              "scheduled"
+            ]
+          },
+          "note": "Set when this payment settles a request."
+        },
+        {
+          "id": "payments.scheduled_payment_id",
+          "name": "scheduled_payment_id",
+          "type": "@id",
+          "null": true,
+          "ref": "scheduled_payments.id",
+          "side": "left",
+          "requires": {
+            "question": "S5",
+            "options": [
+              "scheduled"
+            ]
+          }
+        },
+        {
+          "id": "payments.ledger_transaction_id",
+          "name": "ledger_transaction_id",
+          "type": "@id",
+          "null": true,
+          "unique": true,
+          "ref": "ledger_transactions.id",
+          "note": "Set when the money posts; null before."
+        },
+        {
+          "id": "payments.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        },
+        {
+          "id": "payments.updated_at",
+          "name": "updated_at",
+          "type": "timestamptz",
+          "default": "now()",
+          "note": "Set by the application on every update."
+        },
+        {
+          "id": "payments.completed_at",
+          "name": "completed_at",
+          "type": "timestamptz",
+          "null": true
+        }
+      ]
+    },
+    {
+      "id": "payment_transitions",
+      "group": "g-payments",
+      "col": 4,
+      "row": 2,
+      "what": "Append-only history of each payment's status changes: from, to, why, and who or what caused it.",
+      "shapedBy": [
+        "DM7"
+      ],
+      "indexes": [
+        {
+          "name": "payment_transitions_payment_idx",
+          "columns": [
+            "payment_id",
+            "created_at"
+          ],
+          "why": "A payment's timeline for support."
+        }
+      ],
+      "invariants": [
+        "Append-only. The newest row's to_status equals payments.status."
+      ],
+      "alternatives": [
+        {
+          "label": "A jsonb array of transitions on payments",
+          "impact": "One row to read, but every change rewrites a growing row and the history cannot be indexed or queried across payments."
+        }
+      ],
+      "see": [
+        "summary:pay"
+      ],
+      "columns": [
+        {
+          "id": "payment_transitions.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "payment_transitions.payment_id",
+          "name": "payment_id",
+          "type": "@id",
+          "ref": "payments.id"
+        },
+        {
+          "id": "payment_transitions.from_status",
+          "name": "from_status",
+          "type": "text",
+          "null": true,
+          "note": "Null for the first row."
+        },
+        {
+          "id": "payment_transitions.to_status",
+          "name": "to_status",
+          "type": "text",
+          "key": true
+        },
+        {
+          "id": "payment_transitions.reason",
+          "name": "reason",
+          "type": "text",
+          "null": true,
+          "note": "Rail return code, risk rule, support ticket."
+        },
+        {
+          "id": "payment_transitions.actor_kind",
+          "name": "actor_kind",
+          "type": "text",
+          "check": "actor_kind in ('system', 'user', 'staff')"
+        },
+        {
+          "id": "payment_transitions.actor_id",
+          "name": "actor_id",
+          "type": "uuid",
+          "null": true,
+          "note": "users.id or staff_users.id by actor_kind. Polymorphic, so no foreign key."
+        },
+        {
+          "id": "payment_transitions.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ]
+    },
+    {
+      "id": "payment_requests",
+      "group": "g-payments",
+      "col": 3,
+      "row": 3,
+      "what": "A request for money from one user to another, alone or as one share of a split.",
+      "requires": {
+        "question": "S5",
+        "options": [
+          "requests",
+          "scheduled"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "payment_requests_payer_open_idx",
+          "columns": [
+            "payer_id",
+            "created_at desc"
+          ],
+          "where": "status = 'open'",
+          "why": "Requests waiting on me."
+        },
+        {
+          "name": "payment_requests_requester_idx",
+          "columns": [
+            "requester_id",
+            "created_at desc"
+          ],
+          "why": "Requests I sent."
+        }
+      ],
+      "invariants": [
+        "A paid request is referenced by exactly one completed payment (payments.request_id)."
+      ],
+      "see": [
+        "summary:requests"
+      ],
+      "columns": [
+        {
+          "id": "payment_requests.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "payment_requests.requester_id",
+          "name": "requester_id",
+          "type": "@id",
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "payment_requests.payer_id",
+          "name": "payer_id",
+          "type": "@id",
+          "key": true,
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "payment_requests.amount",
+          "name": "amount",
+          "type": "@amount",
+          "key": true,
+          "check": "amount > 0"
+        },
+        {
+          "id": "payment_requests.currency",
+          "name": "currency",
+          "type": "char(3)",
+          "default": "'USD'"
+        },
+        {
+          "id": "payment_requests.memo",
+          "name": "memo",
+          "type": "text",
+          "check": "length(memo) <= 280"
+        },
+        {
+          "id": "payment_requests.status",
+          "name": "status",
+          "type": "text",
+          "key": true,
+          "check": "status in ('open', 'paid', 'declined', 'cancelled', 'expired')",
+          "default": "'open'",
+          "shapedBy": [
+            "DM5"
+          ]
+        },
+        {
+          "id": "payment_requests.split_group_id",
+          "name": "split_group_id",
+          "type": "@id",
+          "null": true,
+          "ref": "split_groups.id"
+        },
+        {
+          "id": "payment_requests.expires_at",
+          "name": "expires_at",
+          "type": "timestamptz",
+          "note": "Requests lapse rather than nag for ever."
+        },
+        {
+          "id": "payment_requests.reminders_sent",
+          "name": "reminders_sent",
+          "type": "smallint",
+          "default": "0",
+          "check": "reminders_sent between 0 and 3"
+        },
+        {
+          "id": "payment_requests.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        },
+        {
+          "id": "payment_requests.resolved_at",
+          "name": "resolved_at",
+          "type": "timestamptz",
+          "null": true
+        }
+      ]
+    },
+    {
+      "id": "split_groups",
+      "group": "g-payments",
+      "col": 4,
+      "row": 3,
+      "what": "A bill split: the total and how it was divided. Each share is a payment_request.",
+      "requires": {
+        "question": "S5",
+        "options": [
+          "requests",
+          "scheduled"
+        ]
+      },
+      "invariants": [
+        "The shares' amounts add up to total_amount; rounding remainders go to the creator's own share."
+      ],
+      "see": [
+        "summary:requests"
+      ],
+      "columns": [
+        {
+          "id": "split_groups.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "split_groups.creator_id",
+          "name": "creator_id",
+          "type": "@id",
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "split_groups.title",
+          "name": "title",
+          "type": "text",
+          "check": "length(title) between 1 and 80"
+        },
+        {
+          "id": "split_groups.total_amount",
+          "name": "total_amount",
+          "type": "@amount",
+          "key": true,
+          "check": "total_amount > 0"
+        },
+        {
+          "id": "split_groups.currency",
+          "name": "currency",
+          "type": "char(3)",
+          "default": "'USD'"
+        },
+        {
+          "id": "split_groups.method",
+          "name": "method",
+          "type": "text",
+          "check": "method in ('equal', 'custom', 'percent')"
+        },
+        {
+          "id": "split_groups.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ]
+    },
+    {
+      "id": "scheduled_payments",
+      "group": "g-payments",
+      "col": 3,
+      "row": 4,
+      "what": "Recurring or future-dated payments. The scheduler creates an ordinary payment from each due run.",
+      "requires": {
+        "question": "S5",
+        "options": [
+          "scheduled"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "scheduled_payments_due_idx",
+          "columns": [
+            "next_run_at"
+          ],
+          "where": "status = 'active'",
+          "why": "The scheduler claims due rows with FOR UPDATE SKIP LOCKED."
+        }
+      ],
+      "see": [
+        "summary:requests",
+        "summary:scheduler"
+      ],
+      "columns": [
+        {
+          "id": "scheduled_payments.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "scheduled_payments.sender_id",
+          "name": "sender_id",
+          "type": "@id",
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "scheduled_payments.receiver_id",
+          "name": "receiver_id",
+          "type": "@id",
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "scheduled_payments.amount",
+          "name": "amount",
+          "type": "@amount",
+          "check": "amount > 0"
+        },
+        {
+          "id": "scheduled_payments.currency",
+          "name": "currency",
+          "type": "char(3)",
+          "default": "'USD'"
+        },
+        {
+          "id": "scheduled_payments.funding_source_id",
+          "name": "funding_source_id",
+          "type": "@id",
+          "null": true,
+          "ref": "funding_sources.id",
+          "line": false
+        },
+        {
+          "id": "scheduled_payments.recurrence",
+          "name": "recurrence",
+          "type": "text",
+          "null": true,
+          "note": "RFC 5545 rule; null for a one-off future payment."
+        },
+        {
+          "id": "scheduled_payments.next_run_at",
+          "name": "next_run_at",
+          "type": "timestamptz",
+          "null": true,
+          "key": true
+        },
+        {
+          "id": "scheduled_payments.status",
+          "name": "status",
+          "type": "text",
+          "key": true,
+          "check": "status in ('active', 'paused', 'ended')",
+          "default": "'active'",
+          "shapedBy": [
+            "DM5"
+          ]
+        },
+        {
+          "id": "scheduled_payments.failure_count",
+          "name": "failure_count",
+          "type": "smallint",
+          "default": "0",
+          "note": "Pauses after three insufficient-funds failures."
+        },
+        {
+          "id": "scheduled_payments.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ]
+    },
+    {
+      "id": "pending_claims",
+      "group": "g-payments",
+      "col": 4,
+      "row": 4,
+      "what": "Money sent to someone without an account: where the invite went, the claim token, and when it expires and refunds.",
+      "requires": {
+        "question": "P2",
+        "options": [
+          "claim"
+        ]
+      },
+      "shapedBy": [
+        "U3",
+        "C1"
+      ],
+      "checks": [
+        {
+          "name": "pending_claims_outcome_chk",
+          "expr": "claimed_at is null or refunded_at is null",
+          "why": "Claimed or refunded, never both."
+        }
+      ],
+      "indexes": [
+        {
+          "name": "pending_claims_expiry_idx",
+          "columns": [
+            "expires_at"
+          ],
+          "where": "claimed_at is null and refunded_at is null",
+          "why": "The refund sweep."
+        }
+      ],
+      "invariants": [
+        "Until claimed or refunded, the money sits in the claims-holding ledger account, not in any user's balance."
+      ],
+      "see": [
+        "summary:guest",
+        "summary:scheduler"
+      ],
+      "columns": [
+        {
+          "id": "pending_claims.payment_id",
+          "name": "payment_id",
+          "type": "@id",
+          "pk": true,
+          "ref": "payments.id"
+        },
+        {
+          "id": "pending_claims.recipient_contact_hash",
+          "name": "recipient_contact_hash",
+          "type": "bytea",
+          "note": "Keyed hash of the phone or email the sender typed."
+        },
+        {
+          "id": "pending_claims.claim_token_hash",
+          "name": "claim_token_hash",
+          "type": "bytea",
+          "unique": true,
+          "note": "The link carries the token; only its hash is stored."
+        },
+        {
+          "id": "pending_claims.expires_at",
+          "name": "expires_at",
+          "type": "timestamptz",
+          "key": true,
+          "note": "Fourteen days after sending (P2); the refund job runs at expiry."
+        },
+        {
+          "id": "pending_claims.claimed_by_user_id",
+          "name": "claimed_by_user_id",
+          "type": "@id",
+          "null": true,
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "pending_claims.claimed_at",
+          "name": "claimed_at",
+          "type": "timestamptz",
+          "null": true
+        },
+        {
+          "id": "pending_claims.refunded_at",
+          "name": "refunded_at",
+          "type": "timestamptz",
+          "null": true
+        },
+        {
+          "id": "pending_claims.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ]
+    },
+    {
+      "id": "funding_sources",
+      "group": "g-funding",
+      "col": 5,
+      "row": 2,
+      "what": "Bank accounts and cards a user has linked. Only processor tokens and display hints are stored, never account or card numbers.",
+      "indexes": [
+        {
+          "name": "funding_sources_default_key",
+          "columns": [
+            "user_id"
+          ],
+          "unique": true,
+          "where": "is_default and removed_at is null",
+          "why": "At most one default per user."
+        },
+        {
+          "name": "funding_sources_token_key",
+          "columns": [
+            "provider",
+            "provider_token"
+          ],
+          "unique": true,
+          "why": "The same instrument linked twice is one row."
+        }
+      ],
+      "invariants": [
+        "Never deleted: payments and transfers reference it."
+      ],
+      "see": [
+        "summary:rails",
+        "summary:processor"
+      ],
+      "columns": [
+        {
+          "id": "funding_sources.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "funding_sources.user_id",
+          "name": "user_id",
+          "type": "@id",
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "funding_sources.kind",
+          "name": "kind",
+          "type": "text",
+          "key": true,
+          "check": "kind in ('bank_account')",
+          "variants": {
+            "question": "S3",
+            "by": {
+              "cards_instant": {
+                "check": "kind in ('bank_account', 'debit_card', 'credit_card')"
+              }
+            }
+          }
+        },
+        {
+          "id": "funding_sources.provider",
+          "name": "provider",
+          "type": "text",
+          "shapedBy": [
+            "K4"
+          ],
+          "note": "Which processor issued the token."
+        },
+        {
+          "id": "funding_sources.provider_token",
+          "name": "provider_token",
+          "type": "text",
+          "shapedBy": [
+            "T4"
+          ],
+          "note": "The processor's token; the only handle kept on the instrument."
+        },
+        {
+          "id": "funding_sources.display_name",
+          "name": "display_name",
+          "type": "text",
+          "note": "Bank or card name for the picker."
+        },
+        {
+          "id": "funding_sources.last4",
+          "name": "last4",
+          "type": "char(4)"
+        },
+        {
+          "id": "funding_sources.status",
+          "name": "status",
+          "type": "text",
+          "key": true,
+          "check": "status in ('pending_verification', 'active', 'failed', 'removed')",
+          "default": "'pending_verification'",
+          "shapedBy": [
+            "DM5"
+          ]
+        },
+        {
+          "id": "funding_sources.is_default",
+          "name": "is_default",
+          "type": "boolean",
+          "default": "false"
+        },
+        {
+          "id": "funding_sources.verified_at",
+          "name": "verified_at",
+          "type": "timestamptz",
+          "null": true
+        },
+        {
+          "id": "funding_sources.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        },
+        {
+          "id": "funding_sources.removed_at",
+          "name": "removed_at",
+          "type": "timestamptz",
+          "null": true,
+          "note": "Removal hides it; past payments still reference it."
+        }
+      ]
+    },
+    {
+      "id": "rail_transfers",
+      "group": "g-funding",
+      "col": 5,
+      "row": 3,
+      "what": "Every movement over an outside rail: pulls from a bank to fund a payment, pushes for cash-out. Tracks the rail's own lifecycle, which settles and can return days later.",
+      "shapedBy": [
+        "K4",
+        "B5"
+      ],
+      "indexes": [
+        {
+          "name": "rail_transfers_settling_idx",
+          "columns": [
+            "expected_settlement_date"
+          ],
+          "where": "status = 'submitted'",
+          "why": "The settlement watcher and hold release."
+        }
+      ],
+      "invariants": [
+        "A returned pull always produces a reversing ledger transaction, even when the receiver has already spent the money (B4)."
+      ],
+      "see": [
+        "summary:rails",
+        "summary:recon"
+      ],
+      "columns": [
+        {
+          "id": "rail_transfers.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "rail_transfers.funding_source_id",
+          "name": "funding_source_id",
+          "type": "@id",
+          "ref": "funding_sources.id"
+        },
+        {
+          "id": "rail_transfers.direction",
+          "name": "direction",
+          "type": "text",
+          "key": true,
+          "check": "direction in ('pull', 'push')"
+        },
+        {
+          "id": "rail_transfers.rail",
+          "name": "rail",
+          "type": "text",
+          "check": "rail in ('ach')",
+          "variants": {
+            "question": "S3",
+            "by": {
+              "cards_instant": {
+                "check": "rail in ('ach', 'instant', 'card')"
+              }
+            }
+          }
+        },
+        {
+          "id": "rail_transfers.amount",
+          "name": "amount",
+          "type": "@amount",
+          "check": "amount > 0"
+        },
+        {
+          "id": "rail_transfers.currency",
+          "name": "currency",
+          "type": "char(3)",
+          "default": "'USD'"
+        },
+        {
+          "id": "rail_transfers.status",
+          "name": "status",
+          "type": "text",
+          "key": true,
+          "check": "status in ('created', 'submitted', 'settled', 'returned', 'failed')",
+          "default": "'created'",
+          "shapedBy": [
+            "DM5"
+          ]
+        },
+        {
+          "id": "rail_transfers.provider_reference",
+          "name": "provider_reference",
+          "type": "text",
+          "null": true,
+          "unique": true,
+          "note": "Set once the processor accepts it."
+        },
+        {
+          "id": "rail_transfers.return_code",
+          "name": "return_code",
+          "type": "text",
+          "null": true,
+          "shapedBy": [
+            "U2"
+          ]
+        },
+        {
+          "id": "rail_transfers.expected_settlement_date",
+          "name": "expected_settlement_date",
+          "type": "date",
+          "null": true,
+          "note": "A business date, so date rather than timestamptz."
+        },
+        {
+          "id": "rail_transfers.payment_id",
+          "name": "payment_id",
+          "type": "@id",
+          "null": true,
+          "ref": "payments.id",
+          "line": false,
+          "note": "Set when the pull funds one payment directly."
+        },
+        {
+          "id": "rail_transfers.ledger_transaction_id",
+          "name": "ledger_transaction_id",
+          "type": "@id",
+          "null": true,
+          "ref": "ledger_transactions.id",
+          "note": "The posting when it settles or returns."
+        },
+        {
+          "id": "rail_transfers.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        },
+        {
+          "id": "rail_transfers.updated_at",
+          "name": "updated_at",
+          "type": "timestamptz",
+          "default": "now()",
+          "note": "Set by the application on every update."
+        },
+        {
+          "id": "rail_transfers.settled_at",
+          "name": "settled_at",
+          "type": "timestamptz",
+          "null": true
+        }
+      ]
+    },
+    {
+      "id": "rail_events",
+      "group": "g-funding",
+      "col": 5,
+      "row": 4,
+      "what": "Raw webhooks and settlement-file lines from the processor, stored before processing so each is applied exactly once and can be replayed.",
+      "indexes": [
+        {
+          "name": "rail_events_dedupe_key",
+          "columns": [
+            "provider",
+            "provider_event_id"
+          ],
+          "unique": true,
+          "why": "The processor redelivers; the second copy is ignored."
+        },
+        {
+          "name": "rail_events_unprocessed_idx",
+          "columns": [
+            "received_at"
+          ],
+          "where": "processed_at is null",
+          "why": "The processor's work queue."
+        }
+      ],
+      "invariants": [
+        "Insert-only apart from processed_at and error."
+      ],
+      "retention": "13 months, then archived to object storage.",
+      "see": [
+        "summary:rails"
+      ],
+      "columns": [
+        {
+          "id": "rail_events.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "rail_events.provider",
+          "name": "provider",
+          "type": "text"
+        },
+        {
+          "id": "rail_events.provider_event_id",
+          "name": "provider_event_id",
+          "type": "text"
+        },
+        {
+          "id": "rail_events.rail_transfer_id",
+          "name": "rail_transfer_id",
+          "type": "@id",
+          "null": true,
+          "ref": "rail_transfers.id",
+          "note": "Null until matched."
+        },
+        {
+          "id": "rail_events.event_type",
+          "name": "event_type",
+          "type": "text",
+          "key": true
+        },
+        {
+          "id": "rail_events.payload",
+          "name": "payload",
+          "type": "jsonb"
+        },
+        {
+          "id": "rail_events.received_at",
+          "name": "received_at",
+          "type": "timestamptz",
+          "default": "now()"
+        },
+        {
+          "id": "rail_events.processed_at",
+          "name": "processed_at",
+          "type": "timestamptz",
+          "null": true
+        },
+        {
+          "id": "rail_events.error",
+          "name": "error",
+          "type": "text",
+          "null": true
+        }
+      ]
+    },
+    {
+      "id": "ledger_accounts",
+      "group": "g-ledger",
+      "col": 1,
+      "row": 4,
+      "what": "Every account money can sit in: per user (available, held) and the company's own (bank clearing, fee revenue, losses, pending claims, promotions).",
+      "indexes": [
+        {
+          "name": "ledger_accounts_user_key",
+          "columns": [
+            "owner_user_id",
+            "kind",
+            "currency"
+          ],
+          "unique": true,
+          "where": "owner_user_id is not null",
+          "why": "One account of each kind per user and currency."
+        },
+        {
+          "name": "ledger_accounts_company_key",
+          "columns": [
+            "kind",
+            "currency"
+          ],
+          "unique": true,
+          "where": "owner_user_id is null",
+          "why": "One company account of each kind; hot ones are split into sub-accounts if needed."
+        }
+      ],
+      "shapedBy": [
+        "M1",
+        "B4"
+      ],
+      "see": [
+        "summary:ledger",
+        "summary:wallet"
+      ],
+      "columns": [
+        {
+          "id": "ledger_accounts.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "ledger_accounts.owner_user_id",
+          "name": "owner_user_id",
+          "type": "@id",
+          "null": true,
+          "ref": "users.id",
+          "line": false,
+          "note": "Null for company accounts."
+        },
+        {
+          "id": "ledger_accounts.kind",
+          "name": "kind",
+          "type": "text",
+          "key": true,
+          "check": "kind in ('user_available', 'user_held', 'claims_holding', 'bank_clearing', 'fee_revenue', 'loss', 'promotions')"
+        },
+        {
+          "id": "ledger_accounts.currency",
+          "name": "currency",
+          "type": "char(3)",
+          "default": "'USD'"
+        },
+        {
+          "id": "ledger_accounts.normal_balance",
+          "name": "normal_balance",
+          "type": "text",
+          "check": "normal_balance in ('debit', 'credit')",
+          "note": "User balances are liabilities, so credit-normal; clearing is an asset, so debit-normal."
+        },
+        {
+          "id": "ledger_accounts.allow_negative",
+          "name": "allow_negative",
+          "type": "boolean",
+          "default": "false",
+          "shapedBy": [],
+          "note": "True only for company accounts, or for user accounts if a failed pull may leave them negative."
+        },
+        {
+          "id": "ledger_accounts.status",
+          "name": "status",
+          "type": "text",
+          "key": true,
+          "check": "status in ('open', 'frozen', 'closed')",
+          "default": "'open'",
+          "shapedBy": [
+            "DM5"
+          ]
+        },
+        {
+          "id": "ledger_accounts.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ]
+    },
+    {
+      "id": "ledger_transactions",
+      "group": "g-ledger",
+      "col": 2,
+      "row": 4,
+      "what": "The journal header: one business event that moves money (a payment, a funding pull, a fee, a reversal). Its entries must sum to zero.",
+      "fork": "D1",
+      "indexes": [
+        {
+          "name": "ledger_transactions_reference_idx",
+          "columns": [
+            "reference_type",
+            "reference_id"
+          ],
+          "why": "From a payment or transfer to its money."
+        },
+        {
+          "name": "ledger_transactions_posted_idx",
+          "columns": [
+            "posted_at"
+          ],
+          "using": "brin",
+          "why": "Daily reconciliation and statements."
+        }
+      ],
+      "invariants": [
+        "Entries sum to zero per currency, checked by a deferred constraint trigger at commit.",
+        "Never updated or deleted."
+      ],
+      "see": [
+        "summary:ledger",
+        "summary:recon"
+      ],
+      "columns": [
+        {
+          "id": "ledger_transactions.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "ledger_transactions.kind",
+          "name": "kind",
+          "type": "text",
+          "key": true,
+          "check": "kind in ('p2p_payment', 'funding_pull', 'cash_out', 'fee', 'reversal', 'claim_refund', 'adjustment', 'promotion')"
+        },
+        {
+          "id": "ledger_transactions.reference_type",
+          "name": "reference_type",
+          "type": "text",
+          "note": "What caused it: payment, rail_transfer, case, recon_break."
+        },
+        {
+          "id": "ledger_transactions.reference_id",
+          "name": "reference_id",
+          "type": "uuid",
+          "note": "Polymorphic, so no foreign key; the causing row points back here."
+        },
+        {
+          "id": "ledger_transactions.reverses_id",
+          "name": "reverses_id",
+          "type": "@id",
+          "null": true,
+          "unique": true,
+          "ref": "ledger_transactions.id",
+          "shapedBy": [],
+          "note": "Corrections are new transactions that reverse an old one; nothing is edited."
+        },
+        {
+          "id": "ledger_transactions.effective_at",
+          "name": "effective_at",
+          "type": "timestamptz",
+          "note": "When the money moved, for statements; differs from posted_at for back-dated corrections."
+        },
+        {
+          "id": "ledger_transactions.posted_at",
+          "name": "posted_at",
+          "type": "timestamptz",
+          "default": "now()"
+        },
+        {
+          "id": "ledger_transactions.posted_by_staff_id",
+          "name": "posted_by_staff_id",
+          "type": "@id",
+          "null": true,
+          "ref": "staff_users.id",
+          "line": false,
+          "note": "Set for manual adjustments, which need an approver."
+        },
+        {
+          "id": "ledger_transactions.memo",
+          "name": "memo",
+          "type": "text",
+          "null": true
+        }
+      ]
+    },
+    {
+      "id": "ledger_entries",
+      "group": "g-ledger",
+      "col": 2,
+      "row": 5,
+      "what": "The lines of the journal: each debits or credits one account. Append-only, and the only record of where money is.",
+      "fork": "DM3",
+      "variants": {
+        "question": "DM6",
+        "by": {
+          "time": {
+            "partition": "Monthly range on created_at; the primary key becomes (id, created_at)."
+          },
+          "account": {
+            "partition": "Hash on account_id, 64 partitions, ready to spread across nodes."
+          }
+        }
+      },
+      "rows": "Three or four per payment: about 4 million a day at launch.",
+      "retention": "The record-keeping period (M6). Never deleted early; erasure leaves entries pointing at a pseudonymous account.",
+      "indexes": [
+        {
+          "name": "ledger_entries_account_idx",
+          "columns": [
+            "account_id",
+            "created_at",
+            "id"
+          ],
+          "why": "Statements and balance replay."
+        },
+        {
+          "name": "ledger_entries_transaction_idx",
+          "columns": [
+            "transaction_id"
+          ],
+          "why": "A transaction's lines."
+        }
+      ],
+      "invariants": [
+        "Insert-only: the application role has INSERT and SELECT and nothing else.",
+        "An account's balance is the sum of its entries; account_balances must equal it, checked nightly."
+      ],
+      "see": [
+        "summary:ledger"
+      ],
+      "columns": [
+        {
+          "id": "ledger_entries.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "ledger_entries.transaction_id",
+          "name": "transaction_id",
+          "type": "@id",
+          "ref": "ledger_transactions.id"
+        },
+        {
+          "id": "ledger_entries.account_id",
+          "name": "account_id",
+          "type": "@id",
+          "ref": "ledger_accounts.id"
+        },
+        {
+          "id": "ledger_entries.direction",
+          "name": "direction",
+          "type": "text",
+          "key": true,
+          "check": "direction in ('debit', 'credit')"
+        },
+        {
+          "id": "ledger_entries.amount",
+          "name": "amount",
+          "type": "@amount",
+          "key": true,
+          "check": "amount > 0",
+          "alternatives": [
+            {
+              "label": "A signed amount and no direction column",
+              "impact": "Balances are a plain sum, but a sign error is silent and auditors read debit and credit less easily."
+            }
+          ]
+        },
+        {
+          "id": "ledger_entries.currency",
+          "name": "currency",
+          "type": "char(3)"
+        },
+        {
+          "id": "ledger_entries.account_version",
+          "name": "account_version",
+          "type": "bigint",
+          "requires": {
+            "question": "DM3",
+            "options": [
+              "cached"
+            ]
+          },
+          "note": "The balance version this entry produced. Proves ordering per account and catches lost updates."
+        },
+        {
+          "id": "ledger_entries.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ]
+    },
+    {
+      "id": "account_balances",
+      "group": "g-ledger",
+      "col": 1,
+      "row": 5,
+      "what": "Cached balance per ledger account, updated in the same transaction as its entries. The read path for 'what can I spend'.",
+      "requires": {
+        "question": "S2",
+        "options": [
+          "stored"
+        ]
+      },
+      "fork": "DM3",
+      "alternatives": [
+        {
+          "label": "Balance columns on ledger_accounts",
+          "impact": "One fewer table, but the hottest, most-updated row then carries account metadata and every update rewrites it."
+        }
+      ],
+      "invariants": [
+        "available >= 0 unless the account allows negative balances; checked in the posting function, which reads ledger_accounts."
+      ],
+      "see": [
+        "summary:wallet"
+      ],
+      "columns": [
+        {
+          "id": "account_balances.account_id",
+          "name": "account_id",
+          "type": "@id",
+          "pk": true,
+          "ref": "ledger_accounts.id",
+          "side": "left"
+        },
+        {
+          "id": "account_balances.posted",
+          "name": "posted",
+          "type": "@amount",
+          "default": "0",
+          "note": "Sum of all entries."
+        },
+        {
+          "id": "account_balances.held",
+          "name": "held",
+          "type": "@amount",
+          "default": "0",
+          "check": "held >= 0",
+          "note": "Sum of active holds."
+        },
+        {
+          "id": "account_balances.available",
+          "name": "available",
+          "type": "@amount",
+          "key": true,
+          "generated": "posted - held",
+          "note": "What the user can spend now."
+        },
+        {
+          "id": "account_balances.currency",
+          "name": "currency",
+          "type": "char(3)"
+        },
+        {
+          "id": "account_balances.version",
+          "name": "version",
+          "type": "bigint",
+          "key": true,
+          "default": "0",
+          "note": "Optimistic concurrency: UPDATE ... WHERE version = the version read."
+        },
+        {
+          "id": "account_balances.updated_at",
+          "name": "updated_at",
+          "type": "timestamptz",
+          "default": "now()",
+          "note": "Set by the application on every update."
+        }
+      ]
+    },
+    {
+      "id": "holds",
+      "group": "g-ledger",
+      "col": 1,
+      "row": 6,
+      "what": "Money set aside on an account: unsettled pulls above the instant limit, disputes, risk and legal holds. Reduces available until released.",
+      "requires": {
+        "question": "S2",
+        "options": [
+          "stored"
+        ]
+      },
+      "shapedBy": [
+        "B4"
+      ],
+      "indexes": [
+        {
+          "name": "holds_active_idx",
+          "columns": [
+            "account_id"
+          ],
+          "where": "released_at is null",
+          "why": "Sum of active holds for a balance check."
+        },
+        {
+          "name": "holds_due_idx",
+          "columns": [
+            "release_at"
+          ],
+          "where": "released_at is null",
+          "why": "The release job."
+        }
+      ],
+      "see": [
+        "summary:wallet",
+        "summary:limits"
+      ],
+      "columns": [
+        {
+          "id": "holds.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "holds.account_id",
+          "name": "account_id",
+          "type": "@id",
+          "ref": "ledger_accounts.id",
+          "side": "left"
+        },
+        {
+          "id": "holds.amount",
+          "name": "amount",
+          "type": "@amount",
+          "check": "amount > 0"
+        },
+        {
+          "id": "holds.currency",
+          "name": "currency",
+          "type": "char(3)"
+        },
+        {
+          "id": "holds.reason",
+          "name": "reason",
+          "type": "text",
+          "key": true,
+          "check": "reason in ('unsettled_funding', 'risk', 'dispute', 'legal')"
+        },
+        {
+          "id": "holds.reference_type",
+          "name": "reference_type",
+          "type": "text"
+        },
+        {
+          "id": "holds.reference_id",
+          "name": "reference_id",
+          "type": "uuid"
+        },
+        {
+          "id": "holds.release_at",
+          "name": "release_at",
+          "type": "timestamptz",
+          "null": true,
+          "shapedBy": [
+            "U2"
+          ],
+          "note": "From the hold policy; the scheduler releases due holds."
+        },
+        {
+          "id": "holds.released_at",
+          "name": "released_at",
+          "type": "timestamptz",
+          "null": true
+        },
+        {
+          "id": "holds.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ]
+    },
+    {
+      "id": "risk_decisions",
+      "group": "g-risk",
+      "col": 3,
+      "row": 5,
+      "what": "Every risk and screening decision: subject, score, outcome, the rules that fired and the model version. Evidence for disputes and regulators.",
+      "shapedBy": [
+        "D2"
+      ],
+      "indexes": [
+        {
+          "name": "risk_decisions_payment_idx",
+          "columns": [
+            "payment_id"
+          ],
+          "where": "payment_id is not null",
+          "why": "Why was this payment held?"
+        },
+        {
+          "name": "risk_decisions_user_idx",
+          "columns": [
+            "user_id",
+            "created_at desc"
+          ],
+          "why": "A user's risk history."
+        }
+      ],
+      "retention": "The record-keeping period (M6).",
+      "see": [
+        "summary:risk",
+        "summary:monitor"
+      ],
+      "columns": [
+        {
+          "id": "risk_decisions.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "risk_decisions.subject_kind",
+          "name": "subject_kind",
+          "type": "text",
+          "check": "subject_kind in ('payment', 'user', 'funding_source', 'cash_out')"
+        },
+        {
+          "id": "risk_decisions.payment_id",
+          "name": "payment_id",
+          "type": "@id",
+          "null": true,
+          "ref": "payments.id",
+          "line": false
+        },
+        {
+          "id": "risk_decisions.user_id",
+          "name": "user_id",
+          "type": "@id",
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "risk_decisions.check_kind",
+          "name": "check_kind",
+          "type": "text",
+          "key": true,
+          "check": "check_kind in ('fraud_score', 'sanctions', 'velocity')",
+          "shapedBy": [
+            "M5"
+          ]
+        },
+        {
+          "id": "risk_decisions.outcome",
+          "name": "outcome",
+          "type": "text",
+          "key": true,
+          "check": "outcome in ('allow', 'review', 'deny')"
+        },
+        {
+          "id": "risk_decisions.score",
+          "name": "score",
+          "type": "numeric(5,4)",
+          "null": true,
+          "alternatives": [
+            {
+              "label": "smallint basis points (0 to 10000)",
+              "impact": "Smaller and exact, but every reader must know the scale."
+            }
+          ]
+        },
+        {
+          "id": "risk_decisions.rules_fired",
+          "name": "rules_fired",
+          "type": "text[]",
+          "default": "'{}'"
+        },
+        {
+          "id": "risk_decisions.model_version",
+          "name": "model_version",
+          "type": "text"
+        },
+        {
+          "id": "risk_decisions.latency_ms",
+          "name": "latency_ms",
+          "type": "integer",
+          "note": "Watched against the synchronous budget (D2)."
+        },
+        {
+          "id": "risk_decisions.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ]
+    },
+    {
+      "id": "cases",
+      "group": "g-risk",
+      "col": 4,
+      "row": 5,
+      "what": "Disputes, unauthorised-payment claims, sanctions hits and escalations, each worked by staff to a deadline.",
+      "note": "Dispute deadlines and provisional credit are set by consumer-protection rules, not by us (C5).",
+      "shapedBy": [
+        "C5",
+        "M4"
+      ],
+      "indexes": [
+        {
+          "name": "cases_queue_idx",
+          "columns": [
+            "status",
+            "due_at"
+          ],
+          "where": "status not in ('resolved', 'closed')",
+          "why": "Staff queues ordered by deadline."
+        },
+        {
+          "name": "cases_subject_idx",
+          "columns": [
+            "subject_user_id"
+          ],
+          "why": "Everything open against a user."
+        }
+      ],
+      "see": [
+        "summary:disputes",
+        "summary:analyst"
+      ],
+      "columns": [
+        {
+          "id": "cases.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "cases.kind",
+          "name": "kind",
+          "type": "text",
+          "key": true,
+          "check": "kind in ('dispute', 'unauthorised', 'sanctions_hit', 'aml_alert', 'support')"
+        },
+        {
+          "id": "cases.subject_user_id",
+          "name": "subject_user_id",
+          "type": "@id",
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "cases.payment_id",
+          "name": "payment_id",
+          "type": "@id",
+          "null": true,
+          "ref": "payments.id",
+          "line": false
+        },
+        {
+          "id": "cases.status",
+          "name": "status",
+          "type": "text",
+          "key": true,
+          "check": "status in ('open', 'investigating', 'awaiting_customer', 'resolved', 'closed')",
+          "default": "'open'",
+          "shapedBy": [
+            "DM5"
+          ]
+        },
+        {
+          "id": "cases.assignee_staff_id",
+          "name": "assignee_staff_id",
+          "type": "@id",
+          "null": true,
+          "ref": "staff_users.id",
+          "line": false
+        },
+        {
+          "id": "cases.due_at",
+          "name": "due_at",
+          "type": "timestamptz",
+          "null": true,
+          "note": "The regulatory deadline for disputes (C5)."
+        },
+        {
+          "id": "cases.provisional_credit_txn_id",
+          "name": "provisional_credit_txn_id",
+          "type": "@id",
+          "null": true,
+          "ref": "ledger_transactions.id",
+          "line": false,
+          "requires": {
+            "question": "C5",
+            "options": [
+              "regulated"
+            ]
+          }
+        },
+        {
+          "id": "cases.resolution",
+          "name": "resolution",
+          "type": "text",
+          "null": true
+        },
+        {
+          "id": "cases.opened_at",
+          "name": "opened_at",
+          "type": "timestamptz",
+          "default": "now()"
+        },
+        {
+          "id": "cases.closed_at",
+          "name": "closed_at",
+          "type": "timestamptz",
+          "null": true
+        }
+      ]
+    },
+    {
+      "id": "case_events",
+      "group": "g-risk",
+      "col": 5,
+      "row": 5,
+      "what": "The case timeline: notes, evidence, status changes and messages with the customer.",
+      "indexes": [
+        {
+          "name": "case_events_case_idx",
+          "columns": [
+            "case_id",
+            "created_at"
+          ],
+          "why": "The timeline in order."
+        }
+      ],
+      "invariants": [
+        "Append-only: a case's history is evidence."
+      ],
+      "columns": [
+        {
+          "id": "case_events.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "case_events.case_id",
+          "name": "case_id",
+          "type": "@id",
+          "ref": "cases.id"
+        },
+        {
+          "id": "case_events.kind",
+          "name": "kind",
+          "type": "text",
+          "key": true,
+          "check": "kind in ('note', 'evidence', 'status', 'message')"
+        },
+        {
+          "id": "case_events.body",
+          "name": "body",
+          "type": "text",
+          "null": true
+        },
+        {
+          "id": "case_events.attachment_uri",
+          "name": "attachment_uri",
+          "type": "text",
+          "null": true
+        },
+        {
+          "id": "case_events.actor_staff_id",
+          "name": "actor_staff_id",
+          "type": "@id",
+          "null": true,
+          "ref": "staff_users.id",
+          "line": false
+        },
+        {
+          "id": "case_events.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ]
+    },
+    {
+      "id": "account_restrictions",
+      "group": "g-risk",
+      "col": 6,
+      "row": 5,
+      "what": "Freezes and limits placed on a user: what is blocked, why, by which case, and until when.",
+      "shapedBy": [
+        "U3"
+      ],
+      "indexes": [
+        {
+          "name": "account_restrictions_active_idx",
+          "columns": [
+            "user_id"
+          ],
+          "where": "lifted_at is null",
+          "why": "Checked on every payment."
+        }
+      ],
+      "see": [
+        "summary:disputes",
+        "summary:support"
+      ],
+      "columns": [
+        {
+          "id": "account_restrictions.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "account_restrictions.user_id",
+          "name": "user_id",
+          "type": "@id",
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "account_restrictions.scope",
+          "name": "scope",
+          "type": "text",
+          "key": true,
+          "check": "scope in ('send', 'receive', 'cash_out', 'all')"
+        },
+        {
+          "id": "account_restrictions.reason",
+          "name": "reason",
+          "type": "text",
+          "check": "reason in ('fraud', 'sanctions', 'court_order', 'dispute', 'verification')"
+        },
+        {
+          "id": "account_restrictions.case_id",
+          "name": "case_id",
+          "type": "@id",
+          "null": true,
+          "ref": "cases.id"
+        },
+        {
+          "id": "account_restrictions.placed_by_staff_id",
+          "name": "placed_by_staff_id",
+          "type": "@id",
+          "null": true,
+          "ref": "staff_users.id",
+          "line": false,
+          "note": "Null when placed automatically by a rule."
+        },
+        {
+          "id": "account_restrictions.starts_at",
+          "name": "starts_at",
+          "type": "timestamptz",
+          "default": "now()"
+        },
+        {
+          "id": "account_restrictions.ends_at",
+          "name": "ends_at",
+          "type": "timestamptz",
+          "null": true
+        },
+        {
+          "id": "account_restrictions.lifted_at",
+          "name": "lifted_at",
+          "type": "timestamptz",
+          "null": true
+        }
+      ]
+    },
+    {
+      "id": "policy_rules",
+      "group": "g-policy",
+      "col": 3,
+      "row": 6,
+      "what": "Limits, fees and hold periods as versioned data. A rule applies to a scope (tier, region, rail, cohort) from a point in time.",
+      "requires": {
+        "question": "K1",
+        "options": [
+          "configurable"
+        ]
+      },
+      "shapedBy": [],
+      "checks": [
+        {
+          "name": "policy_rules_period_chk",
+          "expr": "effective_to is null or effective_to > effective_from",
+          "why": "A rule's period is not empty."
+        }
+      ],
+      "indexes": [
+        {
+          "name": "policy_rules_version_key",
+          "columns": [
+            "rule_key",
+            "scope",
+            "version"
+          ],
+          "unique": true,
+          "why": "Versions are unique per rule and scope."
+        }
+      ],
+      "invariants": [
+        "Rows are never edited; a change is a new version. At most one version of a rule and scope is in effect at any instant."
+      ],
+      "see": [
+        "summary:policy",
+        "summary:limits"
+      ],
+      "columns": [
+        {
+          "id": "policy_rules.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "policy_rules.kind",
+          "name": "kind",
+          "type": "text",
+          "key": true,
+          "check": "kind in ('limit', 'fee', 'hold', 'risk_threshold')"
+        },
+        {
+          "id": "policy_rules.rule_key",
+          "name": "rule_key",
+          "type": "text",
+          "key": true,
+          "note": "For example send.weekly_max or cash_out.instant_fee."
+        },
+        {
+          "id": "policy_rules.scope",
+          "name": "scope",
+          "type": "jsonb",
+          "default": "'{}'",
+          "note": "For example {\"tier\": 0, \"rail\": \"ach\"}; the most specific match wins.",
+          "alternatives": [
+            {
+              "label": "One column per dimension (tier, region, rail, cohort)",
+              "impact": "Typed and indexable, but adding a dimension is a migration."
+            }
+          ]
+        },
+        {
+          "id": "policy_rules.value",
+          "name": "value",
+          "type": "jsonb",
+          "note": "Typed per kind; validated by the policy service against a schema."
+        },
+        {
+          "id": "policy_rules.version",
+          "name": "version",
+          "type": "integer"
+        },
+        {
+          "id": "policy_rules.effective_from",
+          "name": "effective_from",
+          "type": "timestamptz"
+        },
+        {
+          "id": "policy_rules.effective_to",
+          "name": "effective_to",
+          "type": "timestamptz",
+          "null": true
+        },
+        {
+          "id": "policy_rules.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ]
+    },
+    {
+      "id": "policy_changes",
+      "group": "g-policy",
+      "col": 4,
+      "row": 6,
+      "what": "Proposed rule changes awaiting two-person approval, with who asked, who approved and the proposed value.",
+      "requires": [
+        {
+          "question": "K1",
+          "options": [
+            "configurable"
+          ]
+        },
+        {
+          "question": "K2",
+          "options": [
+            "two_person"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "name": "policy_changes_four_eyes_chk",
+          "expr": "approved_by_staff_id is distinct from requested_by_staff_id",
+          "why": "Nobody approves their own change."
+        }
+      ],
+      "see": [
+        "summary:policy",
+        "summary:console"
+      ],
+      "columns": [
+        {
+          "id": "policy_changes.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "policy_changes.rule_id",
+          "name": "rule_id",
+          "type": "@id",
+          "null": true,
+          "ref": "policy_rules.id",
+          "note": "The new version once applied."
+        },
+        {
+          "id": "policy_changes.proposed",
+          "name": "proposed",
+          "type": "jsonb"
+        },
+        {
+          "id": "policy_changes.reason",
+          "name": "reason",
+          "type": "text"
+        },
+        {
+          "id": "policy_changes.requested_by_staff_id",
+          "name": "requested_by_staff_id",
+          "type": "@id",
+          "ref": "staff_users.id"
+        },
+        {
+          "id": "policy_changes.approved_by_staff_id",
+          "name": "approved_by_staff_id",
+          "type": "@id",
+          "null": true,
+          "ref": "staff_users.id",
+          "line": false
+        },
+        {
+          "id": "policy_changes.status",
+          "name": "status",
+          "type": "text",
+          "key": true,
+          "check": "status in ('proposed', 'approved', 'rejected', 'applied')",
+          "default": "'proposed'",
+          "shapedBy": [
+            "DM5"
+          ]
+        },
+        {
+          "id": "policy_changes.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        },
+        {
+          "id": "policy_changes.decided_at",
+          "name": "decided_at",
+          "type": "timestamptz",
+          "null": true
+        }
+      ]
+    },
+    {
+      "id": "staff_users",
+      "group": "g-backoffice",
+      "col": 5,
+      "row": 6,
+      "what": "Internal staff accounts for the console, with role. Kept apart from customer users.",
+      "shapedBy": [
+        "P4"
+      ],
+      "see": [
+        "summary:console",
+        "summary:support"
+      ],
+      "columns": [
+        {
+          "id": "staff_users.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "staff_users.email",
+          "name": "email",
+          "type": "citext",
+          "unique": true
+        },
+        {
+          "id": "staff_users.display_name",
+          "name": "display_name",
+          "type": "text"
+        },
+        {
+          "id": "staff_users.role",
+          "name": "role",
+          "type": "text",
+          "key": true,
+          "check": "role in ('support', 'risk', 'compliance', 'finance', 'admin')"
+        },
+        {
+          "id": "staff_users.sso_subject",
+          "name": "sso_subject",
+          "type": "text",
+          "unique": true,
+          "note": "The identity provider's subject; staff sign in through company single sign-on."
+        },
+        {
+          "id": "staff_users.status",
+          "name": "status",
+          "type": "text",
+          "key": true,
+          "check": "status in ('active', 'suspended')",
+          "default": "'active'",
+          "shapedBy": [
+            "DM5"
+          ]
+        },
+        {
+          "id": "staff_users.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        },
+        {
+          "id": "staff_users.deactivated_at",
+          "name": "deactivated_at",
+          "type": "timestamptz",
+          "null": true
+        }
+      ]
+    },
+    {
+      "id": "audit_log",
+      "group": "g-backoffice",
+      "col": 6,
+      "row": 6,
+      "what": "Who did what to what, when and from where: every staff action and every sensitive user action. Append-only, hash-chained, and written in the same transaction as the change it records; under the default answer to DM11 the outbox relays it to the write-once audit store.",
+      "fork": "DM11",
+      "checks": [
+        {
+          "name": "audit_log_actor_chk",
+          "expr": "(actor_kind = 'staff') = (actor_staff_id is not null)",
+          "why": "A staff action always names the staff member."
+        }
+      ],
+      "variants": {
+        "question": "DM6",
+        "by": {
+          "time": {
+            "partition": "Monthly range on occurred_at."
+          },
+          "account": {
+            "partition": "Monthly range on occurred_at; audit reads are by time, whatever the ledger does."
+          }
+        }
+      },
+      "retention": "The record-keeping period (M6).",
+      "see": [
+        "summary:console"
+      ],
+      "columns": [
+        {
+          "id": "audit_log.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "audit_log.occurred_at",
+          "name": "occurred_at",
+          "type": "timestamptz",
+          "key": true,
+          "default": "now()"
+        },
+        {
+          "id": "audit_log.actor_kind",
+          "name": "actor_kind",
+          "type": "text",
+          "check": "actor_kind in ('staff', 'user', 'system')"
+        },
+        {
+          "id": "audit_log.actor_staff_id",
+          "name": "actor_staff_id",
+          "type": "@id",
+          "null": true,
+          "ref": "staff_users.id"
+        },
+        {
+          "id": "audit_log.actor_user_id",
+          "name": "actor_user_id",
+          "type": "@id",
+          "null": true,
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "audit_log.action",
+          "name": "action",
+          "type": "text",
+          "key": true,
+          "note": "Dotted verb, for example case.assign or policy.approve."
+        },
+        {
+          "id": "audit_log.target_type",
+          "name": "target_type",
+          "type": "text"
+        },
+        {
+          "id": "audit_log.target_id",
+          "name": "target_id",
+          "type": "text"
+        },
+        {
+          "id": "audit_log.ip",
+          "name": "ip",
+          "type": "inet",
+          "null": true
+        },
+        {
+          "id": "audit_log.request_id",
+          "name": "request_id",
+          "type": "uuid",
+          "null": true
+        },
+        {
+          "id": "audit_log.before",
+          "name": "before",
+          "type": "jsonb",
+          "null": true
+        },
+        {
+          "id": "audit_log.after",
+          "name": "after",
+          "type": "jsonb",
+          "null": true
+        },
+        {
+          "id": "audit_log.row_hash",
+          "name": "row_hash",
+          "type": "bytea",
+          "requires": {
+            "question": "DM11",
+            "options": [
+              "table",
+              "worm"
+            ]
+          },
+          "note": "Hash of this row and the previous row's hash: a chain that shows tampering."
+        }
+      ]
+    },
+    {
+      "id": "idempotency_keys",
+      "group": "g-platform",
+      "col": 1,
+      "row": 7,
+      "what": "Remembers each mutating API call by its client key for 24 hours, so a retry gets the original response instead of acting twice.",
+      "requires": {
+        "question": "DM8",
+        "options": [
+          "both",
+          "cache_only"
+        ]
+      },
+      "shapedBy": [
+        "C3"
+      ],
+      "indexes": [
+        {
+          "name": "idempotency_keys_expiry_idx",
+          "columns": [
+            "expires_at"
+          ],
+          "why": "The prune job."
+        }
+      ],
+      "alternatives": [
+        {
+          "label": "Keep keys in an in-memory cache",
+          "impact": "Faster and self-expiring, but a flush or failover forgets keys, and the row can no longer be written in the same transaction as the payment."
+        }
+      ],
+      "see": [
+        "summary:gateway"
+      ],
+      "columns": [
+        {
+          "id": "idempotency_keys.user_id",
+          "name": "user_id",
+          "type": "@id",
+          "pk": true,
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "idempotency_keys.idempotency_key",
+          "name": "idempotency_key",
+          "type": "text",
+          "pk": true
+        },
+        {
+          "id": "idempotency_keys.request_hash",
+          "name": "request_hash",
+          "type": "bytea",
+          "note": "Hash of method, path and body. The same key with a different body is rejected."
+        },
+        {
+          "id": "idempotency_keys.state",
+          "name": "state",
+          "type": "text",
+          "check": "state in ('in_progress', 'completed')",
+          "shapedBy": [
+            "DM5"
+          ]
+        },
+        {
+          "id": "idempotency_keys.response_code",
+          "name": "response_code",
+          "type": "smallint",
+          "null": true
+        },
+        {
+          "id": "idempotency_keys.response_body",
+          "name": "response_body",
+          "type": "jsonb",
+          "null": true
+        },
+        {
+          "id": "idempotency_keys.resource_type",
+          "name": "resource_type",
+          "type": "text",
+          "null": true
+        },
+        {
+          "id": "idempotency_keys.resource_id",
+          "name": "resource_id",
+          "type": "uuid",
+          "null": true
+        },
+        {
+          "id": "idempotency_keys.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        },
+        {
+          "id": "idempotency_keys.expires_at",
+          "name": "expires_at",
+          "type": "timestamptz",
+          "key": true,
+          "note": "created_at plus 24 hours; pruned hourly."
+        }
+      ]
+    },
+    {
+      "id": "outbox_events",
+      "group": "g-platform",
+      "col": 2,
+      "row": 7,
+      "what": "Transactional outbox: events written in the same transaction as the change, then relayed to the event stream in order.",
+      "indexes": [
+        {
+          "name": "outbox_unpublished_idx",
+          "columns": [
+            "id"
+          ],
+          "where": "published_at is null",
+          "why": "The relay's next batch."
+        }
+      ],
+      "invariants": [
+        "Consumers deduplicate on id; the relay may publish an event twice but never out of order for one aggregate."
+      ],
+      "retention": "Deleted seven days after publishing.",
+      "see": [
+        "summary:stream"
+      ],
+      "columns": [
+        {
+          "id": "outbox_events.id",
+          "name": "id",
+          "type": "bigint",
+          "pk": true,
+          "default": "generated always as identity",
+          "note": "Always a sequence, whatever DM1 says: the relay reads in id order."
+        },
+        {
+          "id": "outbox_events.aggregate_type",
+          "name": "aggregate_type",
+          "type": "text",
+          "key": true
+        },
+        {
+          "id": "outbox_events.aggregate_id",
+          "name": "aggregate_id",
+          "type": "@id"
+        },
+        {
+          "id": "outbox_events.event_type",
+          "name": "event_type",
+          "type": "text"
+        },
+        {
+          "id": "outbox_events.payload",
+          "name": "payload",
+          "type": "jsonb"
+        },
+        {
+          "id": "outbox_events.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        },
+        {
+          "id": "outbox_events.published_at",
+          "name": "published_at",
+          "type": "timestamptz",
+          "null": true
+        }
+      ]
+    },
+    {
+      "id": "notifications",
+      "group": "g-engage",
+      "col": 3,
+      "row": 7,
+      "what": "Each push, text or email sent to a user, with delivery status. Written by the notifier from stream events.",
+      "indexes": [
+        {
+          "name": "notifications_user_idx",
+          "columns": [
+            "user_id",
+            "created_at desc"
+          ],
+          "why": "The in-app notification list."
+        }
+      ],
+      "retention": "90 days.",
+      "see": [
+        "summary:notify",
+        "summary:push"
+      ],
+      "columns": [
+        {
+          "id": "notifications.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "notifications.user_id",
+          "name": "user_id",
+          "type": "@id",
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "notifications.channel",
+          "name": "channel",
+          "type": "text",
+          "key": true,
+          "check": "channel in ('push', 'sms', 'email')"
+        },
+        {
+          "id": "notifications.template",
+          "name": "template",
+          "type": "text"
+        },
+        {
+          "id": "notifications.payload",
+          "name": "payload",
+          "type": "jsonb"
+        },
+        {
+          "id": "notifications.dedupe_key",
+          "name": "dedupe_key",
+          "type": "text",
+          "unique": true,
+          "note": "Event id plus template, so a redelivered event does not notify twice."
+        },
+        {
+          "id": "notifications.status",
+          "name": "status",
+          "type": "text",
+          "key": true,
+          "check": "status in ('queued', 'sent', 'delivered', 'failed', 'suppressed')",
+          "default": "'queued'",
+          "shapedBy": [
+            "DM5"
+          ]
+        },
+        {
+          "id": "notifications.provider_message_id",
+          "name": "provider_message_id",
+          "type": "text",
+          "null": true
+        },
+        {
+          "id": "notifications.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        },
+        {
+          "id": "notifications.sent_at",
+          "name": "sent_at",
+          "type": "timestamptz",
+          "null": true
+        }
+      ]
+    },
+    {
+      "id": "user_settings",
+      "group": "g-engage",
+      "col": 4,
+      "row": 7,
+      "what": "Per-user preferences: privacy default, notification choices, app lock.",
+      "shapedBy": [
+        "K3"
+      ],
+      "alternatives": [
+        {
+          "label": "A jsonb settings column on users",
+          "impact": "No migration per new setting, but no types or defaults in the database, and every settings change rewrites the users row."
+        }
+      ],
+      "see": [
+        "summary:apps",
+        "summary:notify"
+      ],
+      "columns": [
+        {
+          "id": "user_settings.user_id",
+          "name": "user_id",
+          "type": "@id",
+          "pk": true,
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "user_settings.default_visibility",
+          "name": "default_visibility",
+          "type": "text",
+          "default": "'friends'",
+          "check": "default_visibility in ('public', 'friends', 'private')",
+          "variants": {
+            "question": "C6",
+            "by": {
+              "public": {
+                "default": "'public'"
+              },
+              "private": {
+                "default": "'private'"
+              }
+            }
+          },
+          "requires": {
+            "question": "S4",
+            "options": [
+              "private",
+              "public"
+            ]
+          }
+        },
+        {
+          "id": "user_settings.notify_payments",
+          "name": "notify_payments",
+          "type": "boolean",
+          "default": "true"
+        },
+        {
+          "id": "user_settings.notify_requests",
+          "name": "notify_requests",
+          "type": "boolean",
+          "default": "true"
+        },
+        {
+          "id": "user_settings.notify_marketing",
+          "name": "notify_marketing",
+          "type": "boolean",
+          "default": "false",
+          "note": "Opt-in only."
+        },
+        {
+          "id": "user_settings.app_lock",
+          "name": "app_lock",
+          "type": "boolean",
+          "default": "false"
+        },
+        {
+          "id": "user_settings.default_funding_source_id",
+          "name": "default_funding_source_id",
+          "type": "@id",
+          "null": true,
+          "ref": "funding_sources.id",
+          "line": false,
+          "requires": {
+            "question": "K3",
+            "options": [
+              "payment_path"
+            ]
+          }
+        },
+        {
+          "id": "user_settings.auto_cash_out",
+          "name": "auto_cash_out",
+          "type": "boolean",
+          "default": "false",
+          "requires": {
+            "question": "K3",
+            "options": [
+              "payment_path"
+            ]
+          }
+        },
+        {
+          "id": "user_settings.updated_at",
+          "name": "updated_at",
+          "type": "timestamptz",
+          "default": "now()",
+          "note": "Set by the application on every update."
+        }
+      ]
+    },
+    {
+      "id": "referral_rewards",
+      "group": "g-engage",
+      "col": 3,
+      "row": 8,
+      "what": "Sign-up and referral bonuses: who earned what, when it was paid and the ledger transaction that funded it.",
+      "requires": {
+        "question": "G4",
+        "options": [
+          "rewards"
+        ]
+      },
+      "shapedBy": [
+        "G1"
+      ],
+      "see": [
+        "summary:growth"
+      ],
+      "columns": [
+        {
+          "id": "referral_rewards.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "referral_rewards.referrer_id",
+          "name": "referrer_id",
+          "type": "@id",
+          "ref": "users.id",
+          "line": false
+        },
+        {
+          "id": "referral_rewards.referee_id",
+          "name": "referee_id",
+          "type": "@id",
+          "unique": true,
+          "ref": "users.id",
+          "line": false,
+          "note": "A person can be referred once."
+        },
+        {
+          "id": "referral_rewards.amount",
+          "name": "amount",
+          "type": "@amount",
+          "check": "amount > 0"
+        },
+        {
+          "id": "referral_rewards.currency",
+          "name": "currency",
+          "type": "char(3)",
+          "default": "'USD'"
+        },
+        {
+          "id": "referral_rewards.status",
+          "name": "status",
+          "type": "text",
+          "key": true,
+          "check": "status in ('pending', 'paid', 'clawed_back', 'rejected')",
+          "default": "'pending'",
+          "shapedBy": [
+            "DM5"
+          ]
+        },
+        {
+          "id": "referral_rewards.ledger_transaction_id",
+          "name": "ledger_transaction_id",
+          "type": "@id",
+          "null": true,
+          "ref": "ledger_transactions.id",
+          "line": false
+        },
+        {
+          "id": "referral_rewards.qualified_at",
+          "name": "qualified_at",
+          "type": "timestamptz",
+          "null": true,
+          "note": "When the referee made a first qualifying payment."
+        },
+        {
+          "id": "referral_rewards.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        }
+      ]
+    },
+    {
+      "id": "recon_runs",
+      "group": "g-recon",
+      "col": 5,
+      "row": 7,
+      "what": "One reconciliation of our ledger against a partner's settlement file for one business date.",
+      "note": "The partner's settlement file is the truth we match against; its format and timing are not ours.",
+      "shapedBy": [
+        "U1"
+      ],
+      "indexes": [
+        {
+          "name": "recon_runs_date_key",
+          "columns": [
+            "provider",
+            "business_date"
+          ],
+          "unique": true,
+          "why": "One run per partner and date; reruns replace it."
+        }
+      ],
+      "see": [
+        "summary:recon",
+        "summary:finops"
+      ],
+      "columns": [
+        {
+          "id": "recon_runs.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "recon_runs.provider",
+          "name": "provider",
+          "type": "text"
+        },
+        {
+          "id": "recon_runs.business_date",
+          "name": "business_date",
+          "type": "date",
+          "key": true
+        },
+        {
+          "id": "recon_runs.file_uri",
+          "name": "file_uri",
+          "type": "text"
+        },
+        {
+          "id": "recon_runs.status",
+          "name": "status",
+          "type": "text",
+          "key": true,
+          "check": "status in ('running', 'matched', 'breaks', 'failed')",
+          "default": "'running'",
+          "shapedBy": [
+            "DM5"
+          ]
+        },
+        {
+          "id": "recon_runs.matched_count",
+          "name": "matched_count",
+          "type": "integer",
+          "default": "0"
+        },
+        {
+          "id": "recon_runs.break_count",
+          "name": "break_count",
+          "type": "integer",
+          "default": "0"
+        },
+        {
+          "id": "recon_runs.started_at",
+          "name": "started_at",
+          "type": "timestamptz",
+          "default": "now()"
+        },
+        {
+          "id": "recon_runs.finished_at",
+          "name": "finished_at",
+          "type": "timestamptz",
+          "null": true
+        }
+      ]
+    },
+    {
+      "id": "recon_breaks",
+      "group": "g-recon",
+      "col": 6,
+      "row": 7,
+      "what": "Each mismatch a run finds, worked by finance until it is resolved or written off.",
+      "indexes": [
+        {
+          "name": "recon_breaks_open_idx",
+          "columns": [
+            "created_at"
+          ],
+          "where": "status = 'open'",
+          "why": "Finance's break queue."
+        }
+      ],
+      "see": [
+        "summary:recon",
+        "summary:finops"
+      ],
+      "columns": [
+        {
+          "id": "recon_breaks.id",
+          "name": "id",
+          "type": "@id",
+          "pk": true
+        },
+        {
+          "id": "recon_breaks.run_id",
+          "name": "run_id",
+          "type": "@id",
+          "ref": "recon_runs.id"
+        },
+        {
+          "id": "recon_breaks.kind",
+          "name": "kind",
+          "type": "text",
+          "key": true,
+          "check": "kind in ('missing_ours', 'missing_theirs', 'amount_mismatch', 'duplicate')"
+        },
+        {
+          "id": "recon_breaks.rail_transfer_id",
+          "name": "rail_transfer_id",
+          "type": "@id",
+          "null": true,
+          "ref": "rail_transfers.id",
+          "line": false
+        },
+        {
+          "id": "recon_breaks.provider_reference",
+          "name": "provider_reference",
+          "type": "text",
+          "null": true
+        },
+        {
+          "id": "recon_breaks.expected",
+          "name": "expected",
+          "type": "@amount",
+          "null": true
+        },
+        {
+          "id": "recon_breaks.actual",
+          "name": "actual",
+          "type": "@amount",
+          "null": true
+        },
+        {
+          "id": "recon_breaks.currency",
+          "name": "currency",
+          "type": "char(3)"
+        },
+        {
+          "id": "recon_breaks.status",
+          "name": "status",
+          "type": "text",
+          "key": true,
+          "check": "status in ('open', 'resolved', 'written_off')",
+          "default": "'open'",
+          "shapedBy": [
+            "DM5"
+          ]
+        },
+        {
+          "id": "recon_breaks.resolution_txn_id",
+          "name": "resolution_txn_id",
+          "type": "@id",
+          "null": true,
+          "ref": "ledger_transactions.id",
+          "line": false,
+          "note": "The adjusting ledger transaction, if one was needed."
+        },
+        {
+          "id": "recon_breaks.assignee_staff_id",
+          "name": "assignee_staff_id",
+          "type": "@id",
+          "null": true,
+          "ref": "staff_users.id",
+          "line": false
+        },
+        {
+          "id": "recon_breaks.created_at",
+          "name": "created_at",
+          "type": "timestamptz",
+          "default": "now()"
+        },
+        {
+          "id": "recon_breaks.resolved_at",
+          "name": "resolved_at",
+          "type": "timestamptz",
+          "null": true
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "DM1",
+      "category": "D",
+      "tier": "assumption",
+      "kind": "fork",
+      "importance": 4,
+      "q": "Are primary keys time-ordered UUIDs, or 64-bit integers from a sequence?",
+      "decides": "The type of every key and foreign key, where ids are minted, and whether ids can be shown to users.",
+      "default": "uuidv7",
+      "assume": "UUIDv7 keys, minted by the database or by any service.",
+      "options": [
+        {
+          "id": "uuidv7",
+          "label": "UUIDv7 everywhere",
+          "when": "ids are minted in more than one service or offline, or must be safe to expose",
+          "impact": "16-byte keys any service or client can mint before insert. Time-ordered, so inserts stay at the right edge of the index. Safe to expose in links and logs.",
+          "changes": [
+            "data-model:type-id",
+            "data-model:conv-keys",
+            "data-model:payments.id",
+            "data-model:users.id"
+          ]
+        },
+        {
+          "id": "bigint",
+          "label": "bigint identity, plus a public id",
+          "when": "one database mints every id and storage per row matters at billions of rows",
+          "impact": "8-byte keys and smaller indexes, but sequence values leak volume and order, so users and payments gain a public_id column and a second unique index.",
+          "changes": [
+            "data-model:type-id",
+            "data-model:conv-keys",
+            "data-model:users.public_id",
+            "data-model:payments.public_id"
+          ]
+        }
+      ],
+      "targets": [
+        "data-model:type-id",
+        "data-model:conv-keys"
+      ]
+    },
+    {
+      "id": "DM2",
+      "category": "D",
+      "tier": "assumption",
+      "kind": "fork",
+      "importance": 5,
+      "q": "Is money stored as whole minor units (cents), or as a decimal?",
+      "decides": "The type of every amount, how fees and interest round, and what clients must parse.",
+      "default": "minor",
+      "assume": "Whole cents in bigint, with the currency beside every amount.",
+      "options": [
+        {
+          "id": "minor",
+          "label": "Integer minor units",
+          "when": "every amount is a whole number of the smallest unit, as person-to-person payments are",
+          "impact": "Exact integer arithmetic in every language and no rounding inside the database. Display needs each currency's exponent. Fractions of a cent, for interest or currency conversion, need a separate scale.",
+          "changes": [
+            "data-model:type-amount",
+            "data-model:ledger_entries.amount",
+            "data-model:payments.amount",
+            "data-model:account_balances.available",
+            "summary:ledger"
+          ]
+        },
+        {
+          "id": "decimal",
+          "label": "numeric(19,4)",
+          "when": "interest on balances, currency conversion or fee splitting produce fractions of a cent",
+          "impact": "Fractional amounts for interest, conversion and pro-rated fees. Arithmetic is slower and wider, and every client must parse amounts as decimals, never floating point.",
+          "changes": [
+            "data-model:type-amount",
+            "data-model:ledger_entries.amount",
+            "data-model:payments.amount",
+            "data-model:account_balances.available",
+            "summary:ledger"
+          ]
+        }
+      ],
+      "targets": [
+        "data-model:type-amount",
+        "data-model:ledger_entries.amount"
+      ]
+    },
+    {
+      "id": "DM3",
+      "category": "D",
+      "tier": "assumption",
+      "depends": [
+        {
+          "question": "D1",
+          "is": [
+            "own"
+          ]
+        }
+      ],
+      "kind": "fork",
+      "importance": 4,
+      "q": "Where does a balance live: a cached row kept in step with the ledger, a sum computed from the ledger, or a balance column the ledger only explains?",
+      "decides": "Whether reading a balance is one row or a sum, where write contention lands, and what proves a balance correct.",
+      "default": "cached",
+      "assume": "Entries are the truth; a cached balance row is updated in the same transaction.",
+      "options": [
+        {
+          "id": "cached",
+          "label": "Entries are truth, balance row cached",
+          "when": "balances must be exact on every read and only a few accounts are hot",
+          "impact": "Each posting updates the account's balance row with a version check in the same transaction. Reads are one row. Hot accounts, such as fee revenue, need sub-accounts to avoid contention.",
+          "changes": [
+            "data-model:account_balances",
+            "data-model:account_balances.version",
+            "data-model:ledger_entries.account_version",
+            "summary:wallet",
+            "backend:ledger-db",
+            "backend:sc-hot-account",
+            "operations:rk-balance-drift"
+          ]
+        },
+        {
+          "id": "derived",
+          "label": "Sum entries on read, with snapshots",
+          "when": "write throughput on hot accounts matters more than read cost",
+          "impact": "No balance row to contend on. A read sums entries since the last daily snapshot. Overdraft checks need a lock or a serialisable read, which moves the contention rather than removing it.",
+          "changes": [
+            "data-model:account_balances",
+            "data-model:ledger_entries",
+            "summary:wallet",
+            "backend:ledger-db"
+          ]
+        },
+        {
+          "id": "mutable",
+          "label": "Balance column is truth, entries are history",
+          "when": "the partner's ledger is the record (D1) and ours is only a mirror",
+          "impact": "The simplest writes, but balance and entries can drift and nothing proves the balance. Reconciliation must catch every drift.",
+          "changes": [
+            "data-model:account_balances",
+            "summary:ledger",
+            "summary:recon",
+            "operations:rk-balance-drift",
+            "operations:pb-recon-break"
+          ]
+        }
+      ],
+      "targets": [
+        "data-model:account_balances",
+        "data-model:ledger_entries",
+        "summary:wallet"
+      ]
+    },
+    {
+      "id": "DM5",
+      "category": "D",
+      "tier": "assumption",
+      "importance": 2,
+      "q": "Are status values native enum types, text with CHECK constraints, or lookup tables?",
+      "decides": "How a new status ships, and whether staff can change the list without a migration.",
+      "default": "check",
+      "assume": "text columns with CHECK constraints.",
+      "options": [
+        {
+          "id": "check",
+          "label": "text with CHECK",
+          "impact": "Readable values in queries and exports. Adding a value is a quick constraint swap that can be validated without a long lock.",
+          "changes": [
+            "data-model:conv-enums",
+            "data-model:payments.status"
+          ]
+        },
+        {
+          "id": "enum",
+          "label": "Native enum types",
+          "impact": "Compact and typed, but values cannot be removed or renamed easily, and every change is a schema migration.",
+          "changes": [
+            "data-model:conv-enums",
+            "data-model:payments.status"
+          ]
+        },
+        {
+          "id": "lookup",
+          "label": "Lookup tables with foreign keys",
+          "impact": "Values carry metadata, such as labels and whether a state is final, and can change as data. One more join on every read.",
+          "changes": [
+            "data-model:conv-enums",
+            "data-model:payments.status"
+          ]
+        }
+      ],
+      "targets": [
+        "data-model:conv-enums",
+        "data-model:payments.status"
+      ]
+    },
+    {
+      "id": "DM6",
+      "category": "B",
+      "tier": "assumption",
+      "kind": "fork",
+      "importance": 4,
+      "q": "How are the largest tables partitioned: by time, by account, or not at all at launch?",
+      "decides": "Primary-key shape, how old data is dropped, and how the ledger splits across nodes later.",
+      "default": "time",
+      "assume": "Monthly time partitions on the ledger, payments, feed and audit tables.",
+      "options": [
+        {
+          "id": "none",
+          "label": "No partitioning at launch",
+          "impact": "The simplest start. The ledger passes a billion rows in under a year at launch volume (B1), and partitioning a live table later is a rewrite.",
+          "changes": [
+            "data-model:ledger_entries",
+            "data-model:payments"
+          ]
+        },
+        {
+          "id": "time",
+          "label": "Monthly range partitions",
+          "when": "retention and archiving matter more than spreading writes",
+          "impact": "Old months are archived or dropped whole and recent months stay in memory. Keys and unique indexes must include the partition column, and one account's history spans many partitions.",
+          "changes": [
+            "data-model:ledger_entries",
+            "data-model:payments",
+            "data-model:feed_items",
+            "data-model:audit_log"
+          ]
+        },
+        {
+          "id": "account",
+          "label": "Hash partitions by account",
+          "when": "write volume will outgrow one database node",
+          "impact": "An account's entries live together and partitions can move to separate nodes, as tens of millions of users would need (B1). Time-range scans touch every partition and old data cannot be dropped by partition.",
+          "changes": [
+            "data-model:ledger_entries",
+            "data-model:payments",
+            "data-model:feed_items",
+            "summary:ledger"
+          ]
+        }
+      ],
+      "targets": [
+        "data-model:ledger_entries",
+        "data-model:payments",
+        "summary:ledger"
+      ]
+    },
+    {
+      "id": "DM7",
+      "category": "D",
+      "tier": "assumption",
+      "kind": "fork",
+      "importance": 3,
+      "q": "Is a payment's state a status column with a transition log, or rebuilt from an event history?",
+      "decides": "Which table is the source of truth for a payment, and how support and audit read its history.",
+      "default": "status_log",
+      "assume": "A status column on payments, plus a transitions table written in the same transaction.",
+      "options": [
+        {
+          "id": "status_log",
+          "label": "Status column plus transition log",
+          "when": "the payment has a small state machine and reads dominate",
+          "impact": "Reads are one row. History sits in payment_transitions for audit and support, but it is not the source of truth.",
+          "changes": [
+            "data-model:payments.status",
+            "data-model:payment_transitions"
+          ]
+        },
+        {
+          "id": "events",
+          "label": "Event-sourced payment",
+          "when": "the state machine will grow and history must be replayable",
+          "impact": "Payment events are the truth and payments becomes a projection that can be rebuilt. Replay and audit come free; every reader depends on a projection that can lag.",
+          "changes": [
+            "data-model:payments",
+            "data-model:payment_transitions",
+            "summary:pay",
+            "summary:stream"
+          ]
+        }
+      ],
+      "targets": [
+        "data-model:payments",
+        "data-model:payment_transitions"
+      ]
+    },
+    {
+      "id": "DM8",
+      "category": "C",
+      "tier": "assumption",
+      "importance": 3,
+      "q": "How is a retried request recognised: a 24-hour response cache, a permanent unique key on the payment, or both?",
+      "decides": "Whether a retry gets the original response or a conflict, and how long protection lasts.",
+      "default": "both",
+      "assume": "Both: a 24-hour response cache and a permanent unique key on payments.",
+      "options": [
+        {
+          "id": "both",
+          "label": "Both",
+          "impact": "A retry inside 24 hours replays the exact response; a late retry still cannot create a second payment, because the unique key rejects it.",
+          "changes": [
+            "data-model:idempotency_keys",
+            "data-model:payments.client_reference",
+            "summary:gateway"
+          ]
+        },
+        {
+          "id": "cache_only",
+          "label": "24-hour response cache only",
+          "impact": "Every mutating endpoint is covered by one table, but after 24 hours a retry with the same key acts again.",
+          "changes": [
+            "data-model:idempotency_keys",
+            "summary:gateway"
+          ]
+        },
+        {
+          "id": "resource_only",
+          "label": "Permanent unique key on payments only",
+          "impact": "No shared table. A retry gets a conflict instead of the original response, so clients must fetch the existing payment. Other endpoints need their own keys.",
+          "changes": [
+            "data-model:payments.client_reference",
+            "summary:pay"
+          ]
+        }
+      ],
+      "targets": [
+        "data-model:idempotency_keys",
+        "data-model:payments.client_reference",
+        "summary:gateway"
+      ]
+    },
+    {
+      "id": "DM10",
+      "category": "M",
+      "tier": "assumption",
+      "importance": 4,
+      "q": "Are personal fields encrypted by the application, or left to disk and backup encryption?",
+      "decides": "The type of every personal column, how people are looked up, and who can read personal data.",
+      "default": "app",
+      "assume": "Sensitive fields are encrypted by the application, with keyed hashes for lookup.",
+      "options": [
+        {
+          "id": "app",
+          "label": "Application encryption with keyed hashes",
+          "when": "many people and systems can read the database, or auditors ask for field-level protection",
+          "impact": "Name, email, phone, birth date and address are ciphertext; exact lookups use hash columns. A database dump alone reveals nothing, but there is no partial search or sorting on those fields.",
+          "changes": [
+            "data-model:user_pii.email",
+            "data-model:user_pii.email_hash",
+            "data-model:user_pii.phone_hash",
+            "data-model:user_pii.data_key_id",
+            "summary:identity"
+          ]
+        },
+        {
+          "id": "storage",
+          "label": "Plain columns, encrypted at rest",
+          "impact": "Simple queries and support search on personal fields. Anyone with read access to the database sees personal data, which widens audit scope.",
+          "changes": [
+            "data-model:user_pii.email",
+            "data-model:user_pii.phone",
+            "summary:identity"
+          ]
+        }
+      ],
+      "targets": [
+        "data-model:user_pii",
+        "summary:identity"
+      ]
+    },
+    {
+      "id": "DM11",
+      "category": "C",
+      "tier": "assumption",
+      "kind": "fork",
+      "importance": 4,
+      "q": "Where does the audit trail live: an append-only table in the main database, a separate write-once store fed by the outbox, or the event stream itself?",
+      "decides": "Where tamper evidence comes from, whether audit has its own write path, retention and access control, and how the console reads history.",
+      "default": "worm",
+      "assume": "A separate append-only audit store, fed by the same outbox as the change it records.",
+      "options": [
+        {
+          "id": "table",
+          "label": "Append-only table with a hash chain",
+          "when": "the console must query history quickly and one database is trusted",
+          "impact": "Written in the same transaction as the change, so no action goes unrecorded. Database administrators could still alter it; the hash chain shows that they did.",
+          "changes": [
+            "data-model:audit_log",
+            "data-model:audit_log.row_hash",
+            "backend:audit-store",
+            "operations:audit-trail"
+          ]
+        },
+        {
+          "id": "worm",
+          "label": "Separate write-once store",
+          "when": "examiners or the partner bank need evidence that administrators cannot alter",
+          "impact": "Records leave through the outbox to a store nobody can edit, with its own retention lock, search and access role, so staff actions and reads are covered too. A console query is slower, and a stalled relay delays the record.",
+          "changes": [
+            "data-model:audit_log",
+            "data-model:outbox_events",
+            "summary:console",
+            "operations:audit-trail",
+            "operations:al-audit-write",
+            "operations:pb-audit-pipeline",
+            "backend:audit-store",
+            "backend:outbox"
+          ]
+        },
+        {
+          "id": "stream",
+          "label": "Derived from the event stream",
+          "when": "almost every auditable action is already a domain event",
+          "impact": "Less to run, but the stream's retention and access rules become audit rules, and staff reads need events of their own.",
+          "changes": [
+            "operations:audit-trail",
+            "operations:ev-ledger-posted",
+            "backend:stream",
+            "backend:audit-store",
+            "data-model:audit_log",
+            "summary:stream"
+          ]
+        }
+      ],
+      "targets": [
+        "data-model:audit_log",
+        "summary:console",
+        "operations:audit-trail",
+        "backend:audit-store"
+      ]
+    }
+  ]
+}

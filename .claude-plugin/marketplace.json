@@ -136,8 +136,8 @@
     {
       "name": "system-design",
       "source": "./plugins/system-design",
-      "description": "Turn a one-line system design exercise into a practice map instead of a finished answer — the few clarifying questions that change the architecture, the biggest hard-to-reverse forks ranked to the top with options and tipping signals, and a verdict on every element the design needs (onboarding, settings and per-customer configuration, tenancy, billing, queues, event streams, jobs, workflows, scale hot spots, security, operations, rollout). The learner works the design, with a hint ladder and a rubric review.",
-      "version": "0.1.0",
+      "description": "Turn a one-line system design exercise into a short, ordered sequence of decisions you make, most impactful first, where each answer settles or rules out the questions below it. A text practice map gives at most four clarifying questions, the hard-to-reverse forks ranked first, and a verdict on every element the design needs. A six-tab interactive workbook (Summary, Backend, Data model, Users & stories, Operations, Agents) opens on a guided flow: one decision at a time within a budget sized for a mock interview, a kata or a real design, everything else a stated assumption you can override, and detail tabs built in rounds as answers land. Answers are saved locally and read back to update the design and name the next decision. The user makes every choice, with a hint ladder and a rubric review.",
+      "version": "0.2.0",
       "category": "utility",
       "tags": ["system-design", "architecture", "learning", "practice", "interview", "trade-offs"]
     },

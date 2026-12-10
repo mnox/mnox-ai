@@ -1,0 +1,75 @@
+{
+  "id": "venmo",
+  "title": "Venmo: design map",
+  "prompt": "build me venmo",
+  "tabs": [
+    "summary",
+    "backend",
+    "data-model",
+    "stories",
+    "operations",
+    "agents"
+  ],
+  "first": [
+    "S2",
+    "M1",
+    "D1",
+    "S1",
+    "M3",
+    "D2",
+    "B4"
+  ],
+  "decision_budget": 12,
+  "categories": [
+    {
+      "key": "S",
+      "name": "Scope",
+      "blurb": "What the product is and is not"
+    },
+    {
+      "key": "M",
+      "name": "Money, licensing and regulation",
+      "blurb": "Who holds the money and what the law demands"
+    },
+    {
+      "key": "P",
+      "name": "Personas",
+      "blurb": "Who uses it and what each one expects"
+    },
+    {
+      "key": "C",
+      "name": "Correctness and trust",
+      "blurb": "What must never go wrong, and what happens when it does"
+    },
+    {
+      "key": "B",
+      "name": "Business and scale",
+      "blurb": "Size, peaks, exposure and cost of failure"
+    },
+    {
+      "key": "G",
+      "name": "Growth and PLG",
+      "blurb": "How users arrive, activate and generate revenue"
+    },
+    {
+      "key": "K",
+      "name": "Configurability",
+      "blurb": "What changes without a release, and who changes it"
+    },
+    {
+      "key": "T",
+      "name": "Stack and delivery",
+      "blurb": "What is already fixed before design starts"
+    },
+    {
+      "key": "U",
+      "name": "Sneaky unknowns",
+      "blurb": "Things that surface six months in"
+    },
+    {
+      "key": "D",
+      "name": "Design forks",
+      "blurb": "Choices about the shape of the system that are expensive to reverse"
+    }
+  ]
+}
