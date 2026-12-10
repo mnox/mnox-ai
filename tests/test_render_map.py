@@ -10,6 +10,7 @@ import sys
 import threading
 import unittest
 from contextlib import redirect_stdout
+from datetime import date
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -1203,6 +1204,191 @@ class ServerTest(unittest.TestCase):
                 server.server_close()
 
 
+def tiny_answers(choice: str) -> dict:
+    return {
+        "map": "tiny",
+        "updated_at": "t",
+        "answers": {"S1": {"choice": choice, "text": "", "updated_at": "t"}},
+    }
+
+
+class SnapshotServerTest(unittest.TestCase):
+    def request(self, port: int, method: str, path: str, body: str | None = None) -> int:
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        try:
+            conn.request(method, path, body, {"Content-Type": "application/json"})
+            response = conn.getresponse()
+            response.read()
+            return response.status
+        finally:
+            conn.close()
+
+    def run_server(self, root: Path) -> tuple[ThreadingHTTPServer, int]:
+        server = ThreadingHTTPServer(("127.0.0.1", 0), rm.make_handler(root, "tiny"))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        return server, server.server_address[1]
+
+    def snapshot_choice(self, root: Path) -> str | None:
+        answers = boot_payload((root / "index.html").read_text(encoding="utf-8"))["answers"]
+        return answers["answers"]["S1"]["choice"] if answers else None
+
+    def test_put_and_get_rewrite_the_snapshot(self) -> None:
+        with TemporaryDirectory() as d:
+            root = write_map(Path(d), small_meta(), summary=small_summary())
+            _, port = self.run_server(root)
+            body = json.dumps(tiny_answers("no"))
+            self.assertEqual(self.request(port, "PUT", "/answers", body), 200)
+            boot = boot_payload((root / "index.html").read_text(encoding="utf-8"))
+            self.assertEqual(boot["persist"], "file")
+            self.assertEqual(self.snapshot_choice(root), "no")
+            rm.write_answers(root, tiny_answers("yes"))
+            self.assertEqual(self.snapshot_choice(root), "no")
+            self.assertEqual(self.request(port, "GET", "/"), 200)
+            self.assertEqual(self.snapshot_choice(root), "yes")
+            self.assertEqual(
+                sorted(p.name for p in root.iterdir()),
+                ["answers.json", "index.html", "map.json", "summary.json"],
+            )
+
+    def test_snapshot_is_kept_while_the_map_has_errors(self) -> None:
+        with TemporaryDirectory() as d:
+            root = write_map(Path(d), small_meta(), summary=small_summary())
+            rm.write_page(root, rm.load_bundle(root), tiny_answers("yes"))
+            (root / "map.json").write_text(
+                json.dumps(small_meta() | {"first": ["Z9"]}), encoding="utf-8"
+            )
+            _, port = self.run_server(root)
+            self.assertEqual(self.request(port, "GET", "/"), 500)
+            self.assertEqual(self.snapshot_choice(root), "yes")
+
+    def test_snapshot_failure_does_not_break_responses(self) -> None:
+        with TemporaryDirectory() as d:
+            root = write_map(Path(d), small_meta(), summary=small_summary())
+            (root / "index.html").mkdir()
+            (root / "index.html" / "keep").write_text("x", encoding="utf-8")
+            _, port = self.run_server(root)
+            body = json.dumps(tiny_answers("no"))
+            self.assertEqual(self.request(port, "PUT", "/answers", body), 200)
+            self.assertEqual(self.request(port, "GET", "/"), 200)
+            self.assertTrue((root / "index.html").is_dir())
+            self.assertEqual(
+                sorted(p.name for p in root.iterdir()),
+                ["answers.json", "index.html", "map.json", "summary.json"],
+            )
+
+    def test_serve_writes_the_snapshot_before_reporting(self) -> None:
+        with TemporaryDirectory() as d:
+            root = write_map(Path(d), small_meta(), summary=small_summary())
+            rm.write_answers(root, tiny_answers("yes"))
+            started: list[ThreadingHTTPServer] = []
+
+            class Recording(ThreadingHTTPServer):
+                def serve_forever(self, poll_interval: float = 0.5) -> None:
+                    started.append(self)
+
+            original = rm.ThreadingHTTPServer
+            rm.ThreadingHTTPServer = Recording
+            buf = io.StringIO()
+            try:
+                with redirect_stdout(buf):
+                    code = rm.serve(root, rm.load_bundle(root), rm.load_answers(root), 0, [])
+            finally:
+                rm.ThreadingHTTPServer = original
+            payload = json.loads(buf.getvalue().strip())
+            self.assertEqual(code, 0)
+            self.assertEqual(len(started), 1)
+            self.assertEqual(payload["page"], str((root / "index.html").resolve()))
+            self.assertEqual(payload["answers"], str((root / "answers.json").resolve()))
+            self.assertEqual(self.snapshot_choice(root), "yes")
+
+
+class NewRunTest(unittest.TestCase):
+    def test_slugify(self) -> None:
+        cases = {
+            "Interview notes pipeline": "interview-notes-pipeline",
+            "  Venmo!!  P2P -- payments ": "venmo-p2p-payments",
+            "a b c d e f": "a-b-c-d",
+            "Café_Ledger v2": "caf-ledger-v2",
+            "x" * 50: "x" * 40,
+            "alpha " + "b" * 40: "alpha-" + "b" * 34,
+            "---": "",
+            "": "",
+        }
+        for name, slug in cases.items():
+            with self.subTest(name=name):
+                self.assertEqual(rm.slugify(name), slug)
+
+    def test_new_run_creates_a_dated_folder(self) -> None:
+        with TemporaryDirectory() as d:
+            root = Path(d) / "system-design"
+            result = rm.new_run(root, "Interview Notes Pipeline", date(2026, 12, 10))
+            target = root / "2026-12-10-interview-notes-pipeline"
+            self.assertEqual(
+                result,
+                {
+                    "ok": True,
+                    "dir": str(target.resolve()),
+                    "slug": "interview-notes-pipeline",
+                    "created": True,
+                },
+            )
+            self.assertTrue(target.is_dir())
+            self.assertEqual(list(target.iterdir()), [])
+
+    def test_new_run_returns_an_existing_folder_from_any_date(self) -> None:
+        with TemporaryDirectory() as d:
+            root = Path(d)
+            earlier = root / "2026-11-02-interview-notes"
+            earlier.mkdir()
+            (root / "2026-11-03-interview-notes-pipeline").mkdir()
+            (root / "interview-notes").mkdir()
+            result = rm.new_run(root, "interview notes", date(2026, 12, 10))
+            self.assertEqual(result["dir"], str(earlier.resolve()))
+            self.assertFalse(result["created"])
+            self.assertEqual(
+                sorted(p.name for p in root.iterdir()),
+                [
+                    "2026-11-02-interview-notes",
+                    "2026-11-03-interview-notes-pipeline",
+                    "interview-notes",
+                ],
+            )
+
+    def test_new_run_refuses_an_empty_name(self) -> None:
+        with TemporaryDirectory() as d:
+            result = rm.new_run(Path(d), "!!!", date(2026, 12, 10))
+            self.assertFalse(result["ok"])
+            self.assertEqual(list(Path(d).iterdir()), [])
+
+    def test_new_command_uses_today_and_root(self) -> None:
+        with TemporaryDirectory() as d:
+            today = date.today().isoformat()
+            code, payload = run_main("--new", "Ledger Core", "--root", d)
+            self.assertEqual(code, 0)
+            self.assertEqual(payload["dir"], str((Path(d) / f"{today}-ledger-core").resolve()))
+            self.assertTrue(payload["created"])
+            code, payload = run_main("--new", "ledger core", "--root", d)
+            self.assertEqual(code, 0)
+            self.assertFalse(payload["created"])
+            self.assertEqual(len(list(Path(d).iterdir())), 1)
+
+    def test_new_usage_errors(self) -> None:
+        for argv in (
+            ("--new", "x", "--data", str(VENMO)),
+            ("--new", "x", "--output"),
+            ("--new", "x", "--check"),
+            ("--root", "r", "--data", str(VENMO), "--check"),
+            ("--check",),
+            ("--new", "?"),
+        ):
+            with self.subTest(argv=argv):
+                code, payload = run_main(*argv)
+                self.assertEqual(code, 1)
+                self.assertFalse(payload["ok"])
+
+
 class MainTest(unittest.TestCase):
     def test_writes_page_and_reports(self) -> None:
         with TemporaryDirectory() as d:
@@ -1214,10 +1400,26 @@ class MainTest(unittest.TestCase):
             self.assertEqual(payload["questions"], len(rm.load_bundle(VENMO).questions))
             self.assertIn("Venmo", out.read_text(encoding="utf-8"))
 
+    def test_output_without_value_writes_index_html(self) -> None:
+        with TemporaryDirectory() as d:
+            root = write_map(Path(d) / "m", small_meta(), summary=small_summary())
+            rm.write_answers(root, tiny_answers("no"))
+            code, payload = run_main("--data", str(root), "--output")
+            self.assertEqual(code, 0)
+            self.assertEqual(payload["output"], str((root / "index.html").resolve()))
+            boot = boot_payload((root / "index.html").read_text(encoding="utf-8"))
+            self.assertEqual(boot["persist"], "file")
+            self.assertEqual(boot["answers"]["answers"]["S1"]["choice"], "no")
+            self.assertEqual(
+                sorted(p.name for p in root.iterdir()),
+                ["answers.json", "index.html", "map.json", "summary.json"],
+            )
+
     def test_check_writes_nothing(self) -> None:
         code, payload = run_main("--data", str(VENMO), "--check")
         self.assertEqual(code, 0)
         self.assertTrue(payload["checked"])
+        self.assertFalse((VENMO / "index.html").exists())
 
     def test_embeds_answers_from_the_map_directory(self) -> None:
         with TemporaryDirectory() as d:

@@ -35,6 +35,13 @@ user may override it at any time. The header shows "N of M decisions" and a
 
 ## Directory layout
 
+The map directory is the run folder, `system-design/<YYYY-MM-DD>-<slug>/`
+under the working directory by default: the local date the run started and a
+kebab-case name of two to three words for the subject. `render_map.py --new`
+creates it (see Rendering and serving). The folder is the shareable unit:
+whoever receives it opens `index.html` and sees the design and the decisions
+made, with no server and no python.
+
 ```
 <map dir>/
   map.json          required: id, title, categories; tab order, first decisions, decision budget
@@ -45,6 +52,7 @@ user may override it at any time. The header shows "N of M decisions" and a
   operations.json
   agents.json
   answers.json      written by the page (served mode) or saved by the user
+  index.html        the rendered page, answers embedded; written by --output and --serve
 ```
 
 A tab listed in `map.json` whose file is missing renders as an empty state,
@@ -71,7 +79,7 @@ The worked example is `templates/examples/venmo/`.
 
 | Field | Required | Meaning |
 |---|---|---|
-| `id` | yes | Stable map id: lowercase letters, digits, hyphens. Keys the browser's saved answers and must match `answers.json`. Never change it once answers exist. |
+| `id` | yes | Stable map id: the run folder's slug without the date (lowercase letters, digits, hyphens). Keys the browser's saved answers and must match `answers.json`. Never change it. |
 | `title` | yes | Page title and header. |
 | `prompt` | no | The user's original prompt, shown under the title. |
 | `tabs` | no | Tab keys in display order. Default: all six in canonical order. Keys must be known and unique. |
@@ -333,31 +341,48 @@ How answers move:
    the file at load, the page sends them straight away.
 4. File mode (opened from `file://`): the header shows "Download answers" and
    "Copy answers", which produce the same JSON. Save it as `answers.json` in the
-   map directory and re-render.
+   map directory and re-render with `--output`.
 
 The agent reads what changed with `--status` (below), updates the tab files (for example: removes a
 question that is settled, rewrites boxes, adds new questions the answer raised,
 re-tiers questions while staying within the decision budget)
 and re-renders. In served mode a reload picks up the change, because the server
-renders on every `GET /`.
+renders on every `GET /`, and the same request rewrites `index.html`.
 
 ## Rendering and serving
 
 ```bash
+python3 <skill dir>/scripts/render_map.py --new "<two or three words>" [--root <dir>]
 python3 <skill dir>/scripts/render_map.py --data <map dir> --check
-python3 <skill dir>/scripts/render_map.py --data <map dir> --output <page.html>
+python3 <skill dir>/scripts/render_map.py --data <map dir> --output [<file>]
 python3 <skill dir>/scripts/render_map.py --data <map dir> --serve [--port 8765]
 python3 <skill dir>/scripts/render_map.py --data <map dir> --status [--since <ISO time>]
 ```
 
+`--data` is required for every mode but `--new`.
+
 Every mode prints JSON on stdout and exits 1 on errors:
 
+- `--new NAME`: makes the name a slug (lowercase; each run of other
+  characters becomes one hyphen; at most four words and 40 characters) and
+  creates `<root>/<today>-<slug>/`, where `<root>` is `--root` or
+  `system-design` under the working directory and `<today>` is the local date.
+  If a folder for that slug already exists under the root with any date, it
+  returns that folder and creates nothing. It writes nothing but the directory
+  and prints `{"ok": true, "dir": "<absolute path>", "slug": "<slug>",
+  "created": true|false}`; a name with no letters or digits fails with `{"ok":
+  false, "errors": [...]}`.
+- `--output` with no value writes `<map dir>/index.html`; `--output <file>`
+  writes that file instead. Either way the page is in file mode with the
+  current `answers.json` embedded, written atomically.
 - `--check` and `--output`: one object, `{"ok", "map", "tabs": {key:
   "mapped"|"empty"}, "questions", "answered", "decisions": {"answered",
   "resolved", "total"}, "decision_budget", "warnings", "notes", ...}`; on failure `{"ok":
   false, "errors": [...], "warnings": [...]}`. `notes` never fail the check:
   today it holds one line naming the decisions with no `concerns`, for the
-  author to tag or leave untagged on purpose.
+  author to tag or leave untagged on purpose. `--output` adds `"output":
+  "<absolute path of the page>"`; `--check` adds `"checked": true` and writes
+  nothing.
 - `--status`: writes nothing and prints one object for the agent:
 
   ```json
@@ -405,23 +430,26 @@ Every mode prints JSON on stdout and exits 1 on errors:
 
   It reads `answers.json` from the map directory; with none, nothing is
   answered. A map with errors fails as `--check` does.
-- `--serve`: validates first, then prints one line `{"ok": true, "url":
-  "http://127.0.0.1:<port>/", "answers": "<path to answers.json>",
-  "warnings": [...]}` and serves until interrupted. `--port 0` (the default)
-  picks a free port.
+- `--serve`: validates first, writes `index.html`, then prints one line
+  `{"ok": true, "url": "http://127.0.0.1:<port>/", "page": "<path to
+  index.html>", "answers": "<path to answers.json>", "warnings": [...]}` and
+  serves until interrupted. `--port 0` (the default) picks a free port. The
+  page it serves saves to the server; `index.html` is the file-mode snapshot
+  for sharing.
 
 The server binds 127.0.0.1 only and answers:
 
 | Request | Response |
 |---|---|
-| `GET /` | The page, rendered fresh from disk in served mode. If the map has errors, an HTML page listing them (status 500). |
+| `GET /` | The page, rendered fresh from disk in served mode, and `index.html` rewritten from the same files. If the map has errors, an HTML page listing them (status 500) and `index.html` left as it was. |
 | `GET /answers` | Current `answers.json`, or `null`. |
-| `PUT /answers` | `Content-Type: application/json`, at most 1 MB. Must have this map's id (409 otherwise). Rebuilt to the documented shape and written atomically. |
+| `PUT /answers` | `Content-Type: application/json`, at most 1 MB. Must have this map's id (409 otherwise). Rebuilt to the documented shape and written atomically; `index.html` is then rewritten when the map is valid. |
 | anything else | 404 (or 501 for other methods). |
 
 Requests whose `Host` is not `127.0.0.1:<port>` or `localhost:<port>`, or
 whose `Origin` is present and not that host, get 403. No path is taken from
-the request; nothing but `answers.json` is ever written.
+the request; nothing but `answers.json` and `index.html` is ever written. A
+failed `index.html` write never fails the response.
 
 ## Validation
 

@@ -1,6 +1,6 @@
 {
   "name": "system-design",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Work a system design from one sentence to a landed set of decisions. It finds the few decisions that shape the architecture, orders them so the most impactful come first, and writes everything else down as an assumption you can override. Each decision shows why it matters, what it shapes (execution model, data model, state, consistency and more), whether both options can be kept open and at what cost, and which higher-order concerns it resolves, drawn from a bundled registry. The default output is an interactive workbook page (Summary, Backend, Data model, Users & stories, Operations, Agents) with a guided flow: one decision at a time, each answer settling or ruling out the ones below it, and the detail tabs built in rounds as answers land. A stdlib helper validates and serves it on localhost and reads your answers back to update the design. You make every decision; it ends with a design review and a decisions summary. A text design map is the fallback without a filesystem.",
   "author": { "name": "Matt Noxon" },
   "homepage": "https://github.com/mnox/mnox-ai",

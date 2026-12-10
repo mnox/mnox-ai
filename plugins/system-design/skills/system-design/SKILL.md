@@ -127,8 +127,10 @@ Fill `templates/design-map.md` in this order: frame, questions, assumptions
 ledger, ranked forks, element inventory, reversible defaults, work order,
 deep-dive candidates, before review. Decisions come before components.
 Show the map in the conversation. Offer once to also save it as a worksheet
-file; if the user accepts, ask where, and never write outside that path. End
-with the next move: resolve fork 1, then work down.
+file; if the user accepts, save it as `design-map.md` in a run folder (Workbook,
+Step 1), created with `render_map.py --new <name>` or by hand at the same path,
+and never write outside that folder. End with the next move: resolve fork 1,
+then work down.
 
 ## Workflow: Clarify
 
@@ -161,11 +163,31 @@ in `references/map-format.md`. Each tab's schema is in
 
 ### Step 1: Decide where and the budget
 
-**Where.** The map is a directory the user keeps, for example
-`design-maps/<map id>/` in their project or working directory, never inside the
-skill's own directory. Ask where unless the user already said, and never write
-outside that path. If a `map.json` already exists there, it is an existing
-workbook: go to Iterate.
+**Where.** Each run is one folder, `system-design/<YYYY-MM-DD>-<slug>/` under
+the working directory: the local date the run started and a two-to-three-word
+kebab-case name for the subject, for example
+`system-design/2026-12-10-interview-notes-pipeline/`. Create it with:
+
+```bash
+python3 <skill dir>/scripts/render_map.py --new "<two or three words>"
+```
+
+It prints `{"ok": true, "dir": ..., "slug": ..., "created": ...}`; `dir` is the
+map directory. Do not ask where. If the user named a location, pass it as
+`--root <dir>`, or use their path as the map directory if they named the folder
+itself. Tell the user the path. Never write inside the skill's own directory,
+and never write outside the map directory.
+
+`"created": false` means a folder for that slug already exists (from any
+date), and `--new` returned it instead of making a second one. That, or a
+`map.json` already in the folder, is an existing workbook: go to Iterate.
+
+The map `id` in `map.json` is the slug, without the date, and never changes.
+
+**The folder is the shareable unit.** It holds `index.html`, the page to open
+with no server and no python; the JSON files the design lives in; and
+`answers.json`, the decisions made. Sharing the workbook is sending the folder
+(zipped, attached, committed).
 
 **The budget follows the scope.** Write it into `map.json` as
 `decision_budget`. A single component or a narrow change takes about 5 to 8
@@ -244,16 +266,18 @@ Fix every `--check` error (more decisions than `decision_budget` is one).
 Read its `notes`: it lists decisions that name no concern, for you to tag or
 leave untagged on purpose.
 Run `--serve` as a long-running background process; it prints one JSON line
-with the `url` on 127.0.0.1 and the `answers` path. Give the user the URL and
-open it if the host can. Tell them: the page asks one decision at a time; pick
+with the `url` on 127.0.0.1, the `page` path (`index.html`) and the `answers`
+path. It writes `index.html` when it starts and keeps it current: after every
+answers save and every page load. Give the user the URL and open it if the
+host can. Tell them: the page asks one decision at a time; pick
 an option or write free text; the assumptions ledger lists what is being taken
 as given, and any assumption can be overridden; say when you have answered a
 few. Keep the server running across rounds.
 
-When a server is not possible, render a file instead with
-`--output <page.html>`, and tell the user the answers stay in the browser until
-they use "Download answers" (save it as `answers.json` in the map directory) or
-"Copy answers" (paste it to you).
+When a server is not possible, render `index.html` in the map directory
+instead with `--output` (no value), and tell the user the answers stay in the
+browser until they use "Download answers" (save it as `answers.json` in the map
+directory) or "Copy answers" (paste it to you).
 
 ### Step 4: Later rounds
 
@@ -311,7 +335,9 @@ example. The loop:
    the user, progress as "N of M decisions", and the next decision from `next`
    in a fresh `--status`, with its `impact` in a line or two (why it matters
    now, and whether both doors can stay open). Then the user reloads the page
-   (served) or you re-render it (file mode).
+   (served; the reload also rewrites `index.html`) or you re-render it with
+   `--output` (file mode). Either way the round ends with `index.html` in the
+   map directory current.
 
 Rules that hold in every round:
 
@@ -367,7 +393,8 @@ decision, the choice, the reason the user gave, and what would change it.
   checks.
 - `references/sources.md`: the prior art, with notes on how each claim was
   verified.
-- `scripts/render_map.py`: validates, renders, serves, and reports status.
+- `scripts/render_map.py`: creates the run folder, validates, renders,
+  serves, and reports status.
 - `scripts/concerns.py`: registry lookup: rank concerns for a prompt, read
   them, what an answer raises, tensions.
 - `templates/design-map.md`: the text map layout.
@@ -440,8 +467,8 @@ between two designs, and say which two.
 - The skill is host-neutral. Map, Clarify and Review need only conversation. The workbook needs a filesystem and
   `python3` (standard library only); serving it also needs a process that
   keeps running.
-- The server binds 127.0.0.1 only and writes nothing but `answers.json` in the
-  map directory.
+- The server binds 127.0.0.1 only and writes nothing but `answers.json` and
+  `index.html` in the map directory.
 - The decision budget defaults to 12 when `map.json` omits it. A narrow scope
   sets it lower on purpose.
 - The fork catalogue and question ranking are a synthesis of the sources in

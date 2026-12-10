@@ -4,12 +4,18 @@
 # ///
 """Validate a design-map directory and render it to one self-contained HTML workbook.
 
-A design map is a directory holding ``map.json`` and one JSON file per tab
-(``summary.json``, ``backend.json`` ...). The format is specified in
-``references/map-format.md``. Prints one JSON object on stdout and exits
-non-zero when the map has errors. ``--serve`` runs a local server on 127.0.0.1
-that serves the page and saves answers to ``answers.json`` in the map directory.
-``--status`` reports which questions are answered and which are still open.
+A design map is a run folder holding ``map.json``, one JSON file per tab
+(``summary.json``, ``backend.json`` ...), ``answers.json`` and ``index.html``.
+The format is specified in ``references/map-format.md``. Prints one JSON object
+on stdout and exits non-zero when the map has errors.
+
+``--new NAME`` creates the run folder ``<root>/<YYYY-MM-DD>-<slug>/`` (root
+``system-design`` under the working directory unless ``--root`` is given), or
+returns the existing folder for that slug. ``--output`` writes ``index.html``
+in the map directory, or the given path. ``--serve`` runs a local server on
+127.0.0.1 that serves the page, saves answers to ``answers.json`` and keeps
+``index.html`` current. ``--status`` reports which questions are answered and
+which are still open.
 """
 
 from __future__ import annotations
@@ -24,8 +30,9 @@ import tempfile
 import threading
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator
+from contextlib import suppress
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from functools import cache, cached_property
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -39,6 +46,11 @@ REGISTRY_DATA = SKILL_DIR / "references" / "registry" / "data.json"
 TAB_KEYS = ("summary", "backend", "data-model", "stories", "operations", "agents")
 MAP_FILE = "map.json"
 ANSWERS_FILE = "answers.json"
+PAGE_FILE = "index.html"
+DEFAULT_ROOT = "system-design"
+RUN_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}-")
+MAX_SLUG_WORDS = 4
+MAX_SLUG_CHARS = 40
 MAX_ANSWERS_BYTES = 1_000_000
 QUESTION_KINDS = {"question", "fork"}
 TIERS = ("decision", "assumption")
@@ -1764,18 +1776,39 @@ def clean_answers(raw: object, map_id: str) -> dict:
     }
 
 
-def write_answers(directory: Path, doc: dict) -> Path:
-    target = directory / ANSWERS_FILE
-    fd, temp = tempfile.mkstemp(prefix=".answers-", suffix=".tmp", dir=directory)
+def write_atomic(target: Path, text: str) -> Path:
+    fd, temp = tempfile.mkstemp(prefix=f".{target.stem}-", suffix=".tmp", dir=target.parent)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(doc, handle, ensure_ascii=False, indent=2)
-            handle.write("\n")
+            handle.write(text)
         os.replace(temp, target)
     except BaseException:
         Path(temp).unlink(missing_ok=True)
         raise
     return target
+
+
+def write_answers(directory: Path, doc: dict) -> Path:
+    return write_atomic(
+        directory / ANSWERS_FILE, json.dumps(doc, ensure_ascii=False, indent=2) + "\n"
+    )
+
+
+def write_page(directory: Path, bundle: Bundle, answers: dict | None) -> Path:
+    return write_atomic(directory / PAGE_FILE, render(bundle, answers))
+
+
+def snapshot(directory: Path, bundle: Bundle, answers: dict | None) -> None:
+    with suppress(OSError):
+        write_page(directory, bundle, answers)
+
+
+def refresh_snapshot(directory: Path) -> None:
+    with suppress(MapError):
+        bundle = load_bundle(directory)
+        answers = load_answers(directory)
+        if not validate(bundle, answers)[0]:
+            snapshot(directory, bundle, answers)
 
 
 def refusal(message: str) -> dict:
@@ -1800,6 +1833,7 @@ def put_answers(
     except (ValueError, UnicodeDecodeError) as exc:
         return HTTPStatus.BAD_REQUEST, refusal(str(exc))
     write_answers(directory, doc)
+    refresh_snapshot(directory)
     return HTTPStatus.OK, {
         "ok": True,
         "updated_at": doc["updated_at"],
@@ -1831,6 +1865,7 @@ def page_response(directory: Path) -> tuple[int, str]:
     errors, _ = validate(bundle, answers)
     if errors:
         return HTTPStatus.INTERNAL_SERVER_ERROR, error_page(errors)
+    snapshot(directory, bundle, answers)
     return HTTPStatus.OK, render(bundle, answers, persist="server")
 
 
@@ -1867,7 +1902,8 @@ def make_handler(directory: Path, map_id: str) -> type[BaseHTTPRequestHandler]:
                 return
             path = self.path.split("?", 1)[0]
             if path == "/":
-                status, page = page_response(directory)
+                with lock:
+                    status, page = page_response(directory)
                 self.send(status, page.encode("utf-8"), "text/html; charset=utf-8")
             elif path == "/answers":
                 current = directory / ANSWERS_FILE
@@ -1915,8 +1951,15 @@ def report(bundle: Bundle, answers: dict | None, warnings: list[str]) -> dict:
     }
 
 
-def serve(directory: Path, bundle: Bundle, port: int, warnings: list[str]) -> int:
+def serve(
+    directory: Path, bundle: Bundle, answers: dict | None, port: int, warnings: list[str]
+) -> int:
     handler = make_handler(directory, bundle.meta["id"])
+    try:
+        page = write_page(directory, bundle, answers)
+    except OSError as exc:
+        emit({"ok": False, "errors": [f"could not write {directory / PAGE_FILE}: {exc}"]})
+        return 1
     try:
         server = ThreadingHTTPServer(("127.0.0.1", port), handler)
     except OSError as exc:
@@ -1927,6 +1970,7 @@ def serve(directory: Path, bundle: Bundle, port: int, warnings: list[str]) -> in
         {
             "ok": True,
             "url": url,
+            "page": str(page.resolve()),
             "answers": str((directory / ANSWERS_FILE).resolve()),
             "warnings": warnings,
         }
@@ -1949,18 +1993,72 @@ def parse_since(value: str | None) -> datetime | None:
     return moment
 
 
+def slugify(name: str) -> str:
+    words = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-").split("-")
+    return "-".join(words[:MAX_SLUG_WORDS])[:MAX_SLUG_CHARS].strip("-")
+
+
+def existing_run(root: Path, slug: str) -> Path | None:
+    if not root.is_dir():
+        return None
+    return max(
+        (
+            path
+            for path in root.iterdir()
+            if path.is_dir() and RUN_DATE.match(path.name) and path.name[11:] == slug
+        ),
+        default=None,
+    )
+
+
+def new_run(root: Path, name: str, today: date) -> dict:
+    slug = slugify(name)
+    if not slug:
+        return {"ok": False, "errors": [f"--new {name!r} leaves no letters or digits for a name"]}
+    found = existing_run(root, slug)
+    target = found or root / f"{today.isoformat()}-{slug}"
+    try:
+        target.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        return {"ok": False, "errors": [f"could not create {target}: {exc}"]}
+    return {"ok": True, "dir": str(target.resolve()), "slug": slug, "created": found is None}
+
+
 def usage_errors(args: argparse.Namespace) -> list[str]:
-    modes = [flag for flag in ("check", "serve", "status") if getattr(args, flag)]
+    modes = [
+        *(["new"] if args.new is not None else []),
+        *(flag for flag in ("check", "serve", "status") if getattr(args, flag)),
+    ]
     return [
         *([f"--{' and --'.join(modes)} cannot be combined"] if len(modes) > 1 else []),
         *(["--since only applies to --status"] if args.since and not args.status else []),
+        *(["--root only applies to --new"] if args.root and args.new is None else []),
+        *(
+            ["--data is required unless --new is given"]
+            if not args.data and args.new is None
+            else []
+        ),
+        *(
+            ["--new takes no --data or --output"]
+            if args.new is not None and (args.data or args.output is not None)
+            else []
+        ),
     ]
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data", required=True, help="Path to the design-map directory.")
-    parser.add_argument("--output", help="Path of the HTML file to write.")
+    parser.add_argument("--data", help="Path to the design-map directory.")
+    parser.add_argument(
+        "--new", metavar="NAME", help="Create the run folder for NAME and print its path."
+    )
+    parser.add_argument("--root", help=f"With --new: parent folder (default {DEFAULT_ROOT}).")
+    parser.add_argument(
+        "--output",
+        nargs="?",
+        const="",
+        help=f"Path of the HTML file to write; with no value, {PAGE_FILE} in the map directory.",
+    )
     parser.add_argument("--check", action="store_true", help="Validate only; write nothing.")
     parser.add_argument("--serve", action="store_true", help="Serve the page on 127.0.0.1.")
     parser.add_argument("--port", type=int, default=0, help="Port for --serve; 0 picks one.")
@@ -1978,6 +2076,10 @@ def main() -> int:
     if problems:
         emit({"ok": False, "errors": problems})
         return 1
+    if args.new is not None:
+        result = new_run(Path(args.root or DEFAULT_ROOT), args.new, date.today())
+        emit(result)
+        return 0 if result["ok"] else 1
     directory = Path(args.data)
     try:
         bundle = load_bundle(directory)
@@ -1997,8 +2099,8 @@ def main() -> int:
         emit(report(bundle, answers, warnings) | {"checked": True})
         return 0
     if args.serve:
-        return serve(directory, bundle, args.port, warnings)
-    if not args.output:
+        return serve(directory, bundle, answers, args.port, warnings)
+    if args.output is None:
         emit(
             {
                 "ok": False,
@@ -2007,9 +2109,13 @@ def main() -> int:
         )
         return 1
 
-    output = Path(args.output)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(render(bundle, answers), encoding="utf-8")
+    output = Path(args.output) if args.output else directory / PAGE_FILE
+    try:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        write_atomic(output, render(bundle, answers))
+    except OSError as exc:
+        emit({"ok": False, "errors": [f"could not write {output}: {exc}"]})
+        return 1
     emit(report(bundle, answers, warnings) | {"output": str(output.resolve())})
     return 0
 

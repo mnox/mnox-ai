@@ -124,6 +124,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   they actually land, rather than trusting the exporter's own unit tests.
 
 ### Changed
+- **`system-design` plugin** (0.4.0) — each run now lives in one shareable
+  folder with a standard name, `system-design/<YYYY-MM-DD>-<slug>/` under the
+  working directory, created with `render_map.py --new NAME` (`--root`
+  overrides the root; a run that already exists for the slug is reused). The
+  folder holds the page as `index.html` beside the design JSON and
+  `answers.json`. `--serve` keeps `index.html` current as answers are saved
+  and the design changes, and `--output` with no path writes it, so the
+  folder opens without a server or `python3` and can be sent as is. The skill
+  no longer asks where to write unless the user names a place.
 - **`system-design` plugin** (0.3.0) — reframed from interview practice to
   real architecture and systems design work. Removed the mock-interview
   workflow, the clock, the customer role that supplied numbers, the hint

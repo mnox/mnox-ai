@@ -16,7 +16,8 @@ The workbook is built in rounds, not all at once.
   settled and ruled out, builds or updates the tabs the answers now make
   concrete, adjusts the sequence if an answer exposed a new fork, validates,
   and tells the user in two or three lines what changed and what the next
-  decision is.
+  decision is. Every round ends with `index.html` in the map directory
+  current, so the folder can be shared at any point.
 
 A round can follow one answer or several. Take one whenever the user says they
 have answered something or asks what is next.
@@ -206,6 +207,13 @@ than `decision_budget`, a `depends` cycle, and a decision depending on an
 assumption. Read new warnings: a question without `targets`, an answer whose
 choice is no longer an option (never rename an option id the user has chosen).
 
+Then bring `index.html` up to date. Served, the server rewrites it when the
+user reloads the page, and after every answers save. Without a server, run:
+
+```bash
+python3 <skill dir>/scripts/render_map.py --data <map dir> --output
+```
+
 ## 5. Report
 
 Two or three lines. The page holds the detail.
@@ -216,7 +224,8 @@ Two or three lines. The page holds the detail.
    questions, a decision promoted or demoted.
 3. "N of M decisions", the next decision from `next` in plain words with
    its `impact` in a line or two (what it drives, and whether both doors can
-   stay open), and "Reload the page" (served) or the path of the re-rendered file.
+   stay open), and "Reload the page" (served) or the path of `index.html`
+   (file mode).
 
 Name the next decision without saying which way to go unless the user asks.
 The hedge is part of the stakes, not a suggestion to take it.
